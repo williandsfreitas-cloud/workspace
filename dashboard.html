@@ -1,0 +1,3998 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Workspace</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700;9..40,800&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+/* SVG ícones */
+.ico {
+  display: inline-block; width: 1em; height: 1em;
+  vertical-align: -0.125em; flex-shrink: 0;
+  fill: none; stroke: currentColor;
+  stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round;
+}
+.ico-sm { width: 14px; height: 14px; }
+.ico-md { width: 18px; height: 18px; }
+.ico-lg { width: 22px; height: 22px; }
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: #f4f5f7;
+  min-height: 100vh;
+}
+
+/* ══ BOTTOM TOOLBAR — liquid expand ══ */
+.bottom-bar {
+  position: fixed; bottom: 24px;
+  left: 0; right: 0;
+  display: flex; justify-content: center;
+  z-index: 200;
+  pointer-events: none;
+}
+.bottom-bar-inner {
+  display: flex; align-items: center;
+  background: #1a1a1a; border-radius: 20px;
+  padding: 5px; gap: 2px;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.25), 0 2px 8px rgba(0,0,0,0.15);
+  pointer-events: all;
+}
+
+/* Botão base */
+.view-btn {
+  display: flex; align-items: center;
+  gap: 0;                         /* gap será aberto pelo expand */
+  padding: 9px 12px;
+  border-radius: 14px;
+  cursor: pointer;
+  color: rgba(255,255,255,0.4);
+  font-size: 13px; font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  transition:
+    background 0.35s cubic-bezier(0.34, 1.56, 0.64, 1),
+    color      0.25s ease,
+    gap        0.35s cubic-bezier(0.34, 1.56, 0.64, 1),
+    padding    0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+  user-select: none;
+}
+
+/* Hover sutil */
+.view-btn:hover:not(.active) {
+  color: rgba(255,255,255,0.75);
+}
+
+/* Estado ativo — expande como líquido */
+.view-btn.active {
+  background: #ffffff;
+  color: #1a1a1a;
+  gap: 8px;
+  padding: 9px 16px;
+}
+
+/* Texto — container que expande em largura */
+.view-btn .view-label {
+  display: inline-block;
+  max-width: 0;
+  opacity: 0;
+  overflow: hidden;
+  transition:
+    max-width 0.38s cubic-bezier(0.34, 1.2, 0.64, 1),
+    opacity   0.22s ease 0.08s;
+}
+
+.view-btn.active .view-label {
+  max-width: 200px;   /* largo o suficiente para qualquer label */
+  opacity: 1;
+}
+
+/* Ícone: pequeno pulso ao ativar */
+.view-btn .ico {
+  transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+  flex-shrink: 0;
+}
+.view-btn.active .ico {
+  transform: scale(1.08);
+}
+.login-overlay {
+  position: fixed; inset: 0; background: #f4f5f7;
+  display: flex; align-items: center; justify-content: center; z-index: 999;
+}
+.login-card {
+  background: #fff; border-radius: 24px; padding: 44px 40px 36px;
+  width: 100%; max-width: 380px;
+  display: flex; flex-direction: column; align-items: center;
+  box-shadow: 0 8px 40px rgba(0,0,0,0.08);
+}
+.login-logo {
+  width: 52px; height: 52px; border-radius: 16px; background: #1a1a1a;
+  display: flex; align-items: center; justify-content: center; margin-bottom: 24px;
+}
+.login-logo svg { width: 26px; height: 26px; stroke: #fff; fill: none; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.login-title { font-size: 22px; font-weight: 800; color: #1a1a1a; text-align: center; margin-bottom: 6px; }
+.login-sub { font-size: 13px; color: #9b9a97; text-align: center; margin-bottom: 28px; }
+.login-sub a { color: #1a1a1a; font-weight: 600; text-decoration: none; }
+.login-error { font-size: 12px; color: #e53e3e; margin-bottom: 8px; width: 100%; display: none; }
+.login-field {
+  width: 100%; border: 1.5px solid #e8e7e3; border-radius: 12px;
+  padding: 12px 14px; font-size: 14px; font-family: inherit;
+  color: #1a1a1a; background: #f4f5f7; outline: none; margin-bottom: 10px;
+}
+.login-field:focus { border-color: #1a1a1a; background: #fff; }
+.login-btn-primary {
+  width: 100%; background: #1a1a1a; color: #fff; border: none;
+  border-radius: 12px; padding: 13px; font-size: 14px; font-weight: 700;
+  font-family: inherit; cursor: pointer; margin-bottom: 10px;
+}
+.login-btn-primary:hover { opacity: 0.85; }
+.login-btn-secondary {
+  width: 100%; background: transparent; color: #9b9a97; border: none;
+  font-size: 13px; font-family: inherit; cursor: pointer; margin-bottom: 18px;
+}
+.login-divider { width: 100%; display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+.login-divider::before, .login-divider::after { content: ''; flex: 1; height: 1px; background: #e8e7e3; }
+.login-divider span { font-size: 12px; color: #9b9a97; }
+.login-btn-sso {
+  width: 100%; background: #fff; color: #1a1a1a;
+  border: 1.5px solid #e8e7e3; border-radius: 12px; padding: 12px;
+  font-size: 14px; font-weight: 500; font-family: inherit; cursor: pointer; margin-bottom: 20px;
+}
+.login-btn-sso:hover { background: #f4f5f7; }
+.login-terms { font-size: 11px; color: #9b9a97; text-align: center; line-height: 1.6; }
+.login-terms a { color: #9b9a97; text-decoration: underline; }
+
+/* ══ MODAL NOVO ══ */
+.novo-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.35);
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 500; opacity: 0; pointer-events: none; transition: opacity 0.2s;
+}
+.novo-overlay.open { opacity: 1; pointer-events: all; }
+.novo-modal {
+  background: #f4f5f7; border-radius: 24px; width: 100%; max-width: 640px;
+  box-shadow: 0 24px 60px rgba(0,0,0,0.18); overflow: hidden;
+  transform: translateY(-12px); transition: transform 0.2s;
+}
+.novo-overlay.open .novo-modal { transform: translateY(0); }
+.novo-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 22px 24px 18px; background: #fff; border-bottom: 1.5px solid #e8e7e3;
+}
+.novo-title { font-size: 16px; font-weight: 800; color: #1a1a1a; }
+.novo-close {
+  width: 28px; height: 28px; border-radius: 8px; background: #f4f5f7; border: none;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; color: #9b9a97;
+}
+.novo-close:hover { background: #1a1a1a; color: #fff; }
+.novo-sub {
+  font-size: 11px; color: #9b9a97; padding: 16px 24px 8px;
+  text-transform: uppercase; letter-spacing: 0.07em; font-weight: 700;
+}
+.novo-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; padding: 0 24px 24px; border-radius: 0 0 24px 24px; }
+.novo-item {
+  background: #fff; border-radius: 18px; padding: 18px 16px 16px;
+  cursor: pointer; transition: all 0.2s;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 10px;
+  border: 1.5px solid #e8e7e3;
+}
+.novo-item-icon {
+  width: 40px; height: 40px; border-radius: 12px;
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: all 0.2s;
+}
+.novo-item-label { font-size: 13px; font-weight: 800; color: #1a1a1a; line-height: 1.3; }
+.novo-item-desc  { font-size: 11px; color: #6b6b6b; margin-top: 1px; line-height: 1.4; }
+.novo-sites  .novo-item-icon { background: #eaecf5; color: #3b4fcf; }
+.novo-social .novo-item-icon { background: #f7ece6; color: #c27c60; }
+.novo-fee    .novo-item-icon { background: #e8f5ec; color: #1a7a40; }
+.novo-design .novo-item-icon { background: #fdf4e3; color: #c27c00; }
+.novo-id     .novo-item-icon { background: #f3e8f5; color: #7a2cb8; }
+.novo-marca  .novo-item-icon { background: #fde8e8; color: #b81a1a; }
+.novo-sites:hover  { background: #eaecf5; border-color: #3b4fcf; }
+.novo-social:hover { background: #f7ece6; border-color: #c27c60; }
+.novo-fee:hover    { background: #e8f5ec; border-color: #1a7a40; }
+.novo-design:hover { background: #fdf4e3; border-color: #c27c00; }
+.novo-id:hover     { background: #f3e8f5; border-color: #7a2cb8; }
+.novo-marca:hover  { background: #fde8e8; border-color: #b81a1a; }
+.novo-sites:hover  .novo-item-icon { background: #3b4fcf; color: #fff; }
+.novo-social:hover .novo-item-icon { background: #c27c60; color: #fff; }
+.novo-fee:hover    .novo-item-icon { background: #1a7a40; color: #fff; }
+.novo-design:hover .novo-item-icon { background: #c27c00; color: #fff; }
+.novo-id:hover     .novo-item-icon { background: #7a2cb8; color: #fff; }
+.novo-marca:hover  .novo-item-icon { background: #b81a1a; color: #fff; }
+
+/* ══ MODAL BUSCA ══ */
+.search-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.35);
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 500; opacity: 0; pointer-events: none; transition: opacity 0.2s;
+}
+.search-overlay.open { opacity: 1; pointer-events: all; }
+.search-modal {
+  background: #fff; border-radius: 20px; width: 100%; max-width: 540px;
+  box-shadow: 0 24px 60px rgba(0,0,0,0.18); overflow: hidden;
+  transform: translateY(-12px); transition: transform 0.2s;
+}
+.search-overlay.open .search-modal { transform: translateY(0); }
+.search-input-wrap {
+  display: flex; align-items: center; gap: 10px;
+  padding: 16px 20px; border-bottom: 1.5px solid #f0f0ee; color: #9b9a97;
+}
+.search-input {
+  flex: 1; border: none; outline: none;
+  font-size: 16px; font-family: inherit; color: #1a1a1a; background: transparent;
+}
+.search-input::placeholder { color: #c0bfbd; }
+.search-close {
+  width: 28px; height: 28px; border-radius: 8px; background: #f4f5f7; border: none;
+  display: flex; align-items: center; justify-content: center; cursor: pointer; color: #9b9a97;
+}
+.search-close:hover { background: #1a1a1a; color: #fff; }
+.search-results { padding: 8px 12px 12px; background: #f4f5f7; border-radius: 0 0 20px 20px; }
+.search-section-title {
+  font-size: 11px; font-weight: 700; color: #9b9a97;
+  text-transform: uppercase; letter-spacing: 0.06em; padding: 8px 8px 4px;
+}
+.search-result-item {
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px 8px; border-radius: 10px; cursor: pointer;
+}
+.search-result-item:hover,
+.search-result-item.active { background: #eaeaea; }
+.search-result-icon {
+  width: 32px; height: 32px; border-radius: 8px; background: #fff;
+  display: flex; align-items: center; justify-content: center; color: #9b9a97; flex-shrink: 0;
+}
+.search-result-title { font-size: 13px; font-weight: 600; color: #1a1a1a; }
+.search-result-sub   { font-size: 11px; color: #9b9a97; }
+.search-empty { text-align: center; padding: 28px 0; font-size: 13px; color: #c0bfbd; }
+
+/* ══ TOPBAR ══ */
+.topbar {
+  position: fixed; top: 0; left: 0; right: 0; height: 58px; background: #fff;
+  border-bottom: 1.5px solid #e8e7e3;
+  display: flex; align-items: center; justify-content: center; z-index: 100;
+}
+.topbar-inner {
+  width: 100%; max-width: 1366px; padding: 0 28px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.nav-left { display: flex; align-items: center; gap: 2px; }
+
+.nav-item {
+  display: flex; align-items: center; gap: 7px;
+  font-size: 13px; font-weight: 600; color: #9b9a97;
+  padding: 7px 13px; border-radius: 12px; cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.18s ease, color 0.18s ease;
+  user-select: none;
+}
+.nav-item:hover:not(.active) { background: #f4f5f7; color: #1a1a1a; }
+.nav-item.active { background: #1a1a1a; color: #fff; font-weight: 700; }
+.nav-item .nav-ico { flex-shrink: 0; }
+.nav-right {
+  display: flex; align-items: center; gap: 8px;
+}
+.admin-wrap { position: relative; }
+.admin-block {
+  display: flex; align-items: center; gap: 8px;
+  padding: 5px 8px 5px 5px; border-radius: 12px; cursor: pointer;
+  transition: background 0.15s ease;
+}
+.admin-block:hover { background: #f4f5f7; }
+.admin-icon {
+  width: 32px; height: 32px; border-radius: 50%;
+  background: linear-gradient(135deg, #c7e8d5 0%, #d5d8f5 100%);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 800; color: #3b4fcf;
+  flex-shrink: 0;
+  box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px #d5d8f5;
+}
+.admin-info { display: flex; flex-direction: column; line-height: 1.2; }
+.admin-name { font-size: 13px; font-weight: 700; color: #1a1a1a; }
+.admin-role { font-size: 11px; font-weight: 500; color: #9b9a97; }
+
+/* ── dropdown do perfil ── */
+.admin-dropdown {
+  position: absolute; top: calc(100% + 8px); right: 0;
+  background: #fff; border-radius: 16px;
+  border: 1.5px solid #e8e7e3;
+  box-shadow: 0 12px 40px rgba(0,0,0,0.12), 0 2px 8px rgba(0,0,0,0.06);
+  min-width: 200px; padding: 6px;
+  opacity: 0; pointer-events: none;
+  transform: translateY(-6px) scale(0.97);
+  transform-origin: top right;
+  transition: opacity 0.18s ease, transform 0.18s cubic-bezier(0.34,1.4,0.64,1);
+  z-index: 300;
+}
+.admin-dropdown.open {
+  opacity: 1; pointer-events: all;
+  transform: translateY(0) scale(1);
+}
+.admin-dropdown-header {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 10px 8px;
+  border-bottom: 1.5px solid #f0f0ee;
+  margin-bottom: 4px;
+}
+.admin-dropdown-avatar {
+  width: 38px; height: 38px; border-radius: 50%; flex-shrink: 0;
+  background: linear-gradient(135deg, #c7e8d5 0%, #d5d8f5 100%);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; font-weight: 800; color: #3b4fcf;
+  box-shadow: 0 0 0 2px #fff, 0 0 0 3px #d5d8f5;
+}
+.admin-dropdown-info .admin-dropdown-name {
+  font-size: 13px; font-weight: 700; color: #1a1a1a;
+}
+.admin-dropdown-info .admin-dropdown-email {
+  font-size: 11px; color: #9b9a97; font-weight: 500;
+}
+.admin-dd-item {
+  display: flex; align-items: center; gap: 9px;
+  padding: 9px 10px; border-radius: 10px; cursor: pointer;
+  font-size: 13px; font-weight: 600; color: #1a1a1a;
+  transition: background 0.13s ease;
+}
+.admin-dd-item:hover { background: #f4f5f7; }
+.admin-dd-item.danger { color: #b81a1a; }
+.admin-dd-item.danger:hover { background: #fde8e8; }
+.admin-dd-sep { height: 1.5px; background: #f0f0ee; margin: 4px 0; }
+
+/* ══ VIEW TRANSITION ══ */
+#view-kanban, #view-recurrent {
+  animation: none;
+}
+@keyframes viewFadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.view-entering {
+  animation: viewFadeIn 0.28s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+}
+
+
+/* ══ PAGE CLIENTES ══ */
+#page-clientes { display: none; opacity: 0; }
+
+@keyframes clPageIn {
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.cl-list-item-enter {
+  animation: clPageIn 0.28s cubic-bezier(0.25,0.46,0.45,0.94) both;
+}
+
+.cl-layout {
+  display: grid;
+  grid-template-columns: 280px 420px 1fr;
+  gap: 16px;
+  align-items: start;
+  min-height: calc(100vh - 168px);
+}
+
+/* coluna genérica */
+.cl-col {
+  background: #fff;
+  border-radius: 20px;
+  border: 1.5px solid #e8e7e3;
+  overflow: hidden;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+}
+
+/* ── col 1: lista de clientes ── */
+.cl-col-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 16px 18px 12px;
+  border-bottom: 1.5px solid #f0f0ee;
+}
+.cl-col-title {
+  font-size: 11px; font-weight: 700; letter-spacing: .06em;
+  text-transform: uppercase; color: #9b9a97;
+}
+.cl-count {
+  font-size: 11px; font-weight: 700; color: #9b9a97;
+  background: #f0f0ee; border-radius: 20px;
+  padding: 2px 8px;
+}
+.cl-list { display: flex; flex-direction: column; padding: 8px; gap: 2px; }
+
+.cl-client-item {
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px 12px; border-radius: 12px; cursor: pointer;
+  transition: background 0.15s ease;
+  position: relative;
+}
+.cl-client-item:hover { background: #f4f5f7; }
+.cl-client-item.active { background: #f4f5f7; }
+
+.cl-client-avatar {
+  width: 36px; height: 36px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 800; flex-shrink: 0;
+}
+.cl-client-info { min-width: 0; }
+.cl-client-name {
+  font-size: 13px; font-weight: 700; color: #1a1a1a;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.cl-client-meta {
+  font-size: 11px; color: #9b9a97; font-weight: 500; margin-top: 1px;
+}
+
+/* ── col 2 & 3: placeholder vazio ── */
+.cl-empty-col {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 10px; padding: 60px 24px; text-align: center;
+}
+.cl-empty-col svg { color: #d8d7d4; }
+.cl-empty-col p { font-size: 13px; color: #b0afac; font-weight: 500; }
+
+/* ── col 2: detalhe do cliente ── */
+@keyframes clColIn {
+  from { opacity: 0; transform: translateX(10px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+.cl-detail-wrap { animation: clColIn 0.24s cubic-bezier(0.25,0.46,0.45,0.94) both; }
+.cl-demands-wrap { animation: clColIn 0.28s cubic-bezier(0.25,0.46,0.45,0.94) 0.04s both; }
+
+.cl-detail-header {
+  display: flex; align-items: center; gap: 14px;
+  padding: 16px 18px;
+  border-bottom: 1.5px solid #f0f0ee;
+  justify-content: space-between;
+}
+.cl-detail-header-left { display: flex; align-items: center; gap: 14px; }
+.cl-detail-avatar {
+  width: 48px; height: 48px; border-radius: 50%; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px; font-weight: 800;
+}
+.cl-detail-name { font-size: 16px; font-weight: 800; color: #1a1a1a; }
+.cl-detail-since { font-size: 11px; color: #9b9a97; font-weight: 500; margin-top: 2px; }
+
+.cl-detail-body { padding: 20px; display: flex; flex-direction: column; gap: 20px; }
+
+.cl-section-label {
+  font-size: 10px; font-weight: 700; letter-spacing: .07em;
+  text-transform: uppercase; color: #9b9a97; margin-bottom: 6px;
+}
+
+.cl-info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.cl-info-item {
+  background: #f4f5f7; border-radius: 12px; padding: 10px 12px;
+}
+.cl-info-label { font-size: 10px; font-weight: 700; color: #9b9a97; text-transform: uppercase; letter-spacing: .06em; }
+.cl-info-value { font-size: 13px; font-weight: 600; color: #1a1a1a; margin-top: 2px; }
+
+.cl-services-row { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.cl-stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.cl-stat {
+  background: #f4f5f7; border-radius: 12px; padding: 12px;
+  display: flex; flex-direction: column; gap: 2px;
+}
+.cl-stat-num { font-size: 20px; font-weight: 800; color: #1a1a1a; }
+.cl-stat-label { font-size: 10px; font-weight: 600; color: #9b9a97; text-transform: uppercase; letter-spacing: .06em; }
+
+.cl-responsible-row { display: flex; align-items: center; gap: 8px; }
+.cl-responsible-item { display: flex; align-items: center; gap: 6px; }
+.cl-responsible-name { font-size: 12px; font-weight: 600; color: #1a1a1a; }
+
+/* ── col 3: demandas do cliente ── */
+.cl-demands-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 16px 18px 12px; border-bottom: 1.5px solid #f0f0ee;
+}
+
+@keyframes clDemandIn {
+  from { opacity: 0; transform: translateY(6px); opacity: 0; }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.cl-demands-table-header {
+  display: grid;
+  grid-template-columns: 1fr 120px 120px 100px;
+  padding: 8px 18px 10px;
+  border-bottom: 1.5px solid #f0f0ee;
+}
+.cl-demands-table-header span {
+  font-size: 10px; font-weight: 700; letter-spacing: .07em;
+  text-transform: uppercase; color: #9b9a97;
+}
+
+.cl-demand-list {
+  display: flex; flex-direction: column;
+  padding: 0;
+}
+
+.cl-demand-item {
+  display: grid;
+  grid-template-columns: 1fr 120px 120px 100px;
+  align-items: center;
+  padding: 12px 18px;
+  cursor: pointer;
+  border-bottom: 1.5px solid #f0f0ee;
+  transition: background 0.13s ease;
+  animation: clDemandIn 0.22s ease both;
+}
+.cl-demand-list .cl-demand-item:last-child { border-bottom: none; }
+.cl-demand-item:hover { background: #f4f5f7; }
+.cl-demand-title { font-size: 13px; font-weight: 600; color: #1a1a1a; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cl-demand-row { display: flex; align-items: center; }
+
+/* ── empresas ── */
+.cl-companies-block {
+  background: #fff;
+  border-radius: 20px;
+  border: 1.5px solid #e8e7e3;
+  overflow: hidden;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+}
+.cl-companies-block-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 18px;
+  border-bottom: 1.5px solid #f0f0ee;
+}
+.cl-companies-body { display: flex; flex-direction: column; padding: 0; }
+.cl-companies-list { display: flex; flex-direction: column; }
+.cl-company-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 11px 18px;
+  border-bottom: 1.5px solid #f0f0ee;
+  cursor: default;
+  transition: background 0.13s ease;
+}
+.cl-company-item:last-child { border-bottom: none; }
+.cl-company-item:hover { background: #f4f5f7; }
+.cl-company-item::before {
+  content: ''; width: 6px; height: 6px; border-radius: 50%;
+  background: #9b9a97; flex-shrink: 0;
+}
+.cl-company-item span { font-size: 13px; font-weight: 500; color: #1a1a1a; }
+
+.cl-demand-status {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 20px;
+}
+.cl-demand-status::before {
+  content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor;
+  opacity: 0.7;
+}
+.cl-demand-status.pending  { background: #f0f0ee; color: #9b9a97; }
+.cl-demand-status.doing    { background: #eaecf5; color: #3b4fcf; }
+.cl-demand-status.review   { background: #fdf4e3; color: #c27c00; }
+.cl-demand-status.done     { background: #e8f5ec; color: #1a7a40; }
+
+.cl-demand-value { font-size: 12px; font-weight: 700; color: #1a1a1a; }
+
+.cl-pay-badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 20px;
+  text-transform: uppercase; letter-spacing: .04em;
+}
+.cl-pay-badge.pago     { background: #e8f5ec; color: #1a7a40; }
+.cl-pay-badge.pendente { background: #fdf4e3; color: #c27c00; }
+.cl-pay-badge.atrasado { background: #fde8e8; color: #b81a1a; }
+
+
+
+/* ══ PAGE FINANCEIRO ══ */
+#page-financeiro { display: none; opacity: 0; }
+
+.fin-layout {
+  display: grid;
+  grid-template-columns: 1fr 320px;
+  gap: 16px;
+  align-items: start;
+}
+
+/* ── tabela de lançamentos ── */
+.fin-table-wrap {
+  background: #fff; border-radius: 20px;
+  border: 1.5px solid #e8e7e3;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+  overflow: hidden;
+}
+.fin-table-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 16px 18px 12px; border-bottom: 1.5px solid #f0f0ee;
+}
+
+
+.fin-col-header {
+  display: grid;
+  grid-template-columns: 90px 1fr 130px 100px 110px 110px 95px;
+  padding: 8px 18px 10px;
+  border-bottom: 1.5px solid #f0f0ee;
+}
+.fin-col-header span {
+  font-size: 10px; font-weight: 700; letter-spacing: .07em;
+  text-transform: uppercase; color: #9b9a97;
+}
+
+.fin-row {
+  display: grid;
+  grid-template-columns: 90px 1fr 130px 100px 110px 110px 95px;
+  align-items: center;
+  padding: 12px 18px;
+  border-bottom: 1.5px solid #f0f0ee;
+  cursor: pointer;
+  transition: background 0.13s ease;
+}
+.fin-row:last-child { border-bottom: none; }
+.fin-row:hover { background: #f4f5f7; }
+
+.fin-id { font-size: 11px; font-weight: 700; color: #9b9a97; font-variant-numeric: tabular-nums; }
+.fin-desc { font-size: 13px; font-weight: 600; color: #1a1a1a; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 12px; }
+.fin-client { font-size: 12px; color: #9b9a97; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 8px; }
+.fin-due { font-size: 12px; font-weight: 600; }
+.fin-due.overdue { color: #e53e3e; }
+.fin-due.today   { color: #d97706; }
+.fin-due.ok      { color: #9b9a97; }
+.fin-value { font-size: 13px; font-weight: 700; color: #1a1a1a; font-variant-numeric: tabular-nums; }
+.fin-pay-badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 20px;
+}
+.fin-pay-badge::before {
+  content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: 0.7;
+}
+.fin-pay-badge.pago     { background: #e8f5ec; color: #1a7a40; }
+.fin-pay-badge.aberto   { background: #fdf4e3; color: #c27c00; }
+.fin-pay-badge.atrasado { background: #fde8e8; color: #b81a1a; }
+
+/* ── painel lateral ── */
+.fin-panel { display: flex; flex-direction: column; gap: 16px; }
+
+.fin-card {
+  background: #fff; border-radius: 20px;
+  padding: 20px;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+}
+.fin-card-title {
+  font-size: 11px; font-weight: 700; letter-spacing: .06em;
+  text-transform: uppercase; color: #9b9a97;
+  margin-bottom: 14px;
+}
+
+/* stat rows — mesmos blocos #f4f5f7 do sistema */
+.fin-stat-row {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 11px 14px; border-radius: 12px; background: #f4f5f7;
+  margin-bottom: 8px;
+}
+.fin-stat-row:last-child { margin-bottom: 0; }
+.fin-stat-label { font-size: 11px; font-weight: 700; color: #9b9a97; text-transform: uppercase; letter-spacing: .06em; }
+.fin-stat-value { font-size: 15px; font-weight: 800; }
+.fin-stat-row.total  .fin-stat-value { color: #1a1a1a; }
+.fin-stat-row.pago   { background: #e8f5ec; } .fin-stat-row.pago   .fin-stat-value { color: #1a7a40; }
+.fin-stat-row.aberto { background: #fdf4e3; } .fin-stat-row.aberto .fin-stat-value { color: #c27c00; }
+.fin-stat-row.atras  { background: #fde8e8; } .fin-stat-row.atras  .fin-stat-value { color: #b81a1a; }
+
+/* switch */
+.fin-switch-row {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 16px;
+}
+.fin-switch-info .fin-switch-label { font-size: 13px; font-weight: 700; color: #1a1a1a; }
+.fin-switch-info .fin-switch-sub   { font-size: 11px; color: #9b9a97; font-weight: 500; margin-top: 2px; }
+.fin-switch {
+  position: relative; width: 42px; height: 24px; cursor: pointer; flex-shrink: 0;
+}
+.fin-switch input { opacity: 0; width: 0; height: 0; position: absolute; }
+.fin-switch-track {
+  position: absolute; inset: 0; background: #e8e7e3;
+  border-radius: 20px; transition: background 0.2s ease;
+}
+.fin-switch input:checked + .fin-switch-track { background: #1a1a1a; }
+.fin-switch-thumb {
+  position: absolute; top: 3px; left: 3px;
+  width: 18px; height: 18px; border-radius: 50%;
+  background: #fff; transition: transform 0.2s ease;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.2);
+  pointer-events: none;
+}
+.fin-switch input:checked ~ .fin-switch-thumb { transform: translateX(18px); }
+
+/* previsão */
+.fin-preview-row {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 0;
+  border-bottom: 1.5px solid #f0f0ee;
+}
+.fin-preview-row:last-child { border-bottom: none; }
+.fin-preview-month { font-size: 13px; font-weight: 600; color: #1a1a1a; }
+.fin-preview-val   { font-size: 13px; font-weight: 700; color: #1a1a1a; font-variant-numeric: tabular-nums; }
+.fin-preview-badge {
+  font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 20px;
+  background: #eaecf5; color: #3b4fcf; margin-right: 8px;
+}
+
+@keyframes finRowIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.fin-row { animation: finRowIn 0.2s ease both; }
+
+/* ══ PAGE ══ */
+.page { max-width: 1366px; margin: 0 auto; padding: 78px 28px 90px; }
+
+/* ══ TOOLBAR ══ */
+.toolbar { display: flex; align-items: center; gap: 10px; margin-bottom: 24px; }
+.btn {
+  display: flex; align-items: center; gap: 7px;
+  padding: 9px 18px; font-size: 14px; font-weight: 700;
+  font-family: inherit; border-radius: 14px; cursor: pointer; border: none;
+}
+.btn-primary { background: #1a1a1a; color: #fff; }
+.btn-primary:hover { opacity: 0.85; }
+.btn-outline { background: #fff; color: #9b9a97; border: 1.5px solid #e8e7e3; }
+.btn-outline:hover { background: #f4f5f7; color: #1a1a1a; }
+
+/* ══ MAIN ══ */
+.main { display: grid; grid-template-columns: 1fr 310px; gap: 20px; align-items: start; }
+
+/* ══ KANBAN ══ */
+.kanban-wrap { min-width: 0; }
+.kanban-board { display: grid; grid-template-columns: repeat(4,1fr); gap: 14px; align-items: start; }
+.kanban-col { border-radius: 20px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.col-gray   { background: #f0f0ee; }
+.col-blue   { background: #eaecf5; }
+.col-yellow { background: #fdf4e3; }
+.col-green  { background: #e8f5ec; }
+.col-header { display: flex; align-items: center; justify-content: space-between; padding: 0 2px 4px; }
+.col-header-left { display: flex; align-items: center; gap: 8px; }
+.col-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+.dot-gray   { background: #9b9a97; }
+.dot-blue   { background: #3b4fcf; }
+.dot-yellow { background: #c27c00; }
+.dot-green  { background: #1a7a40; }
+.col-title { font-size: 13px; font-weight: 800; color: #1a1a1a; }
+.col-count { font-size: 11px; font-weight: 700; color: #9b9a97; background: rgba(0,0,0,0.07); border-radius: 20px; padding: 2px 8px; }
+.col-actions { display: flex; }
+.col-btn { width: 26px; height: 26px; display: flex; align-items: center; justify-content: center; border-radius: 8px; cursor: pointer; color: #9b9a97; }
+.col-btn:hover { background: rgba(0,0,0,0.07); color: #1a1a1a; }
+.card {
+  background: rgba(255,255,255,0.75); border-radius: 16px; padding: 14px;
+  cursor: pointer; border: 1.5px solid transparent;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+  transition: box-shadow 0.15s, transform 0.15s;
+}
+.card:hover { box-shadow: 0 6px 20px rgba(0,0,0,0.1); transform: translateY(-1px); border-color: rgba(0,0,0,0.08); }
+.card-title { font-size: 13px; font-weight: 700; color: #1a1a1a; margin-bottom: 4px; line-height: 1.4; }
+.card-client { font-size: 11px; color: #9b9a97; display: flex; align-items: center; gap: 4px; margin-bottom: 12px; }
+.card-footer { display: flex; align-items: center; justify-content: space-between; }
+.card-avatars { display: flex; align-items: center; }
+.avatar {
+  width: 24px; height: 24px; border-radius: 50%; border: 2px solid #fff;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 10px; font-weight: 700; margin-left: -6px; flex-shrink: 0;
+}
+.avatar:first-child { margin-left: 0; }
+.av-1 { background: #c7e8d5; color: #1a7a40; }
+.av-2 { background: #d5d8f5; color: #3b4fcf; }
+.av-3 { background: #f7dece; color: #b84c1a; }
+.av-4 { background: #fdefd0; color: #b87a00; }
+.av-5 { background: #e8d5f5; color: #7a2cb8; }
+.avatar-more { font-size: 11px; font-weight: 700; color: #9b9a97; margin-left: 5px; }
+.card-meta { display: flex; align-items: center; gap: 8px; }
+.card-meta-item { font-size: 11px; color: #9b9a97; display: flex; align-items: center; gap: 3px; }
+.date-today   { color: #d97706; font-weight: 700; }
+.date-overdue { color: #e53e3e; font-weight: 700; }
+.date-soon    { color: #3b4fcf; font-weight: 600; }
+.date-normal  { color: #9b9a97; }
+.badge-red {
+  background: #e53e3e; color: #fff; font-size: 9px; font-weight: 800;
+  width: 15px; height: 15px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; margin-left: 2px;
+}
+.add-btn {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 13px; font-weight: 600; color: #9b9a97;
+  cursor: pointer; padding: 8px 6px; border-radius: 12px;
+}
+.add-btn:hover { background: rgba(0,0,0,0.05); color: #1a1a1a; }
+
+/* ══ LATERAL ══ */
+.right-col { display: flex; flex-direction: column; gap: 16px; }
+.cal-card { background: #fff; border-radius: 20px; padding: 20px; box-shadow: 0 1px 4px rgba(0,0,0,0.04); }
+.cal-nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+.cal-month { font-size: 15px; font-weight: 800; color: #1a1a1a; }
+.cal-arrows { display: flex; gap: 6px; }
+.cal-arrow {
+  width: 28px; height: 28px; border-radius: 8px; background: #f4f5f7; border: none;
+  display: flex; align-items: center; justify-content: center; cursor: pointer; color: #9b9a97;
+}
+.cal-arrow:hover { background: #1a1a1a; color: #fff; }
+.cal-grid { display: grid; grid-template-columns: repeat(7,1fr); gap: 2px; }
+.cal-dow { font-size: 10px; font-weight: 700; color: #9b9a97; text-align: center; padding: 4px 0; }
+.cal-day {
+  font-size: 12px; font-weight: 600; text-align: center; padding: 6px 2px;
+  border-radius: 8px; cursor: pointer; color: #9b9a97;
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+}
+.cal-day:hover { background: #f4f5f7; }
+.cal-day.has-event { color: #1a1a1a; }
+.cal-day.today { background: #1a1a1a; color: #fff; font-weight: 800; }
+.cal-day.today:hover { opacity: 0.88; }
+.cal-day.other { opacity: 0.22; }
+.cal-dot { width: 4px; height: 4px; border-radius: 50%; background: #1a1a1a; }
+.cal-day.today .cal-dot { background: #fff; }
+.events-card { background: #1a1a1a; border-radius: 20px; padding: 20px; }
+.events-title { font-size: 14px; font-weight: 800; color: #fff; margin-bottom: 14px; }
+.event-item {
+  display: flex; gap: 12px; align-items: flex-start;
+  background: rgba(255,255,255,0.07); border-radius: 14px;
+  padding: 11px 13px; margin-bottom: 8px; border: 1.5px solid transparent;
+}
+.event-item:last-child { margin-bottom: 0; }
+.event-item:hover { border-color: rgba(255,255,255,0.14); }
+.event-day-col { display: flex; flex-direction: column; align-items: center; min-width: 32px; flex-shrink: 0; }
+.event-day-num { font-size: 19px; font-weight: 800; color: #fff; line-height: 1; }
+.event-day-name { font-size: 10px; font-weight: 600; color: rgba(255,255,255,0.35); text-transform: uppercase; letter-spacing: 0.06em; }
+.event-divider { width: 1.5px; background: rgba(255,255,255,0.1); align-self: stretch; flex-shrink: 0; border-radius: 2px; }
+.event-info { flex: 1; min-width: 0; }
+.event-name { font-size: 12px; font-weight: 700; color: #fff; margin-bottom: 5px; }
+.event-meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.ev-badge { font-size: 11px; font-weight: 700; padding: 2px 9px; border-radius: 20px; }
+.ev-upcoming  { background: rgba(255,255,255,0.12); color: rgba(255,255,255,0.85); }
+.ev-completed { background: rgba(16,185,129,0.25); color: #34d399; }
+.ev-pending   { background: rgba(245,158,11,0.25); color: #fbbf24; }
+.ev-cancelled { background: rgba(229,62,62,0.25);  color: #ff8080; }
+.event-detail { font-size: 11px; color: rgba(255,255,255,0.35); display: flex; align-items: center; gap: 3px; }
+
+/* ══ RECURRENT GRID ══ */
+.recurrent-grid { display: grid; grid-template-columns: 235px 1fr; gap: 14px; align-items: start; }
+.rec-col { display: flex; flex-direction: column; gap: 10px; transition: background 0.25s ease, border-radius 0.25s ease; }
+
+.rec-col:last-child {
+  background: #fff; border-radius: 20px;
+  border: 1.5px solid #e8e7e3;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+  overflow: hidden;
+  gap: 0;
+}
+.rec-col-header { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; }
+.rec-col:last-child .rec-col-header { border-bottom: 1.5px solid #f0f0ee; }
+.rec-col:first-child { background: #f0f0ee; border-radius: 20px; padding: 12px; }
+.rec-col-header-left { display: flex; align-items: center; gap: 8px; }
+.btn-sm { padding: 6px 13px; font-size: 12px; border-radius: 10px; }
+
+/* client cards */
+.client-card {
+  background: #fff; border-radius: 16px; padding: 14px;
+  border: 1.5px solid transparent; cursor: pointer;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+  transition: box-shadow 0.15s, border-color 0.15s;
+}
+.client-card:hover { box-shadow: 0 6px 20px rgba(0,0,0,0.09); border-color: #e8e7e3; }
+.client-card.active-client, .card.active-client { border-color: #d5d8f5; box-shadow: 0 0 0 2px #d5d8f5, 0 4px 16px rgba(59,79,207,0.10); background: #fff; }
+.client-card-top { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+.client-avatar-lg {
+  width: 40px; height: 40px; border-radius: 12px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 800;
+}
+.client-info { flex: 1; min-width: 0; }
+.client-name { font-size: 13px; font-weight: 700; color: #1a1a1a; }
+.client-service { margin-top: 3px; }
+.service-tag {
+  display: inline-block; font-size: 10px; font-weight: 700;
+  padding: 2px 8px; border-radius: 20px;
+}
+.service-tag.fee      { background: #e8f5ec; color: #1a7a40; }
+.service-tag.sites    { background: #eaecf5; color: #3b4fcf; }
+.service-tag.social   { background: #f7ece6; color: #c27c60; }
+.service-tag.design   { background: #fdf4e3; color: #c27c00; }
+.service-tag.idvisual { background: #f3e8f5; color: #7a2cb8; }
+.service-tag.marcas   { background: #fde8e8; color: #b81a1a; }
+.client-meta {
+  display: flex; align-items: center; gap: 12px;
+  font-size: 11px; color: #9b9a97; font-weight: 500;
+}
+.client-meta span { display: flex; align-items: center; gap: 4px; }
+
+/* task list */
+.task-list { display: flex; flex-direction: column; gap: 0; padding: 0; }
+@keyframes taskSlideIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.task-item {
+  background: transparent; padding: 12px 16px;
+  border-bottom: 1.5px solid #f0f0ee;
+  display: flex; align-items: flex-start; gap: 11px;
+  transition: background 0.13s ease;
+}
+.task-list .task-item:last-child { border-bottom: none; }
+.task-item:hover { background: #f4f5f7; }
+.task-check {
+  width: 18px; height: 18px; border-radius: 6px; border: 2px solid #e8e7e3;
+  flex-shrink: 0; cursor: pointer; display: flex; align-items: center; justify-content: center;
+  margin-top: 1px; transition: background 0.15s, border-color 0.15s;
+}
+.task-check.checked { background: #1a1a1a; border-color: #1a1a1a; }
+.task-check.checked svg { display: block; }
+.task-check svg { display: none; width: 10px; height: 10px; stroke: #fff; stroke-width: 2.5; }
+.task-body { flex: 1; min-width: 0; }
+.task-desc { font-size: 13px; font-weight: 600; color: #1a1a1a; line-height: 1.4; }
+.task-desc.done-text { text-decoration: line-through; color: #9b9a97; }
+.task-footer { display: flex; align-items: center; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
+.task-due-badge {
+  font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 20px;
+  display: flex; align-items: center; gap: 3px;
+}
+.task-due-badge.overdue  { background: #fde8e8; color: #b81a1a; }
+.task-due-badge.today    { background: #fdf4e3; color: #c27c00; }
+.task-due-badge.upcoming { background: #eaecf5; color: #3b4fcf; }
+.task-status-badge {
+  font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 20px;
+}
+.task-status-badge.pending { background: #f4f5f7; color: #9b9a97; }
+.task-status-badge.doing   { background: #eaecf5; color: #3b4fcf; }
+.task-status-badge.done    { background: #e8f5ec; color: #1a7a40; }
+.task-attach-badge {
+  font-size: 10px; font-weight: 600; color: #9b9a97;
+  display: flex; align-items: center; gap: 3px;
+}
+.task-empty {
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  padding: 32px 0; color: #c0bfbd; font-size: 13px;
+}
+
+/* ══ CREATE FORM ══ */
+.cf-avatar-picker { display: flex; gap: 8px; flex-wrap: wrap; }
+.cf-avatar-opt { cursor: pointer; border-radius: 50%; border: 2.5px solid transparent; transition: border-color 0.15s, transform 0.15s; }
+.cf-avatar-opt:hover { transform: scale(1.1); }
+.cf-avatar-opt.selected { border-color: #1a1a1a; }
+.demand-modal-wrap {
+  background: #f4f5f7; border-radius: 24px; width: 960px;
+  max-width: calc(100vw - 48px); max-height: calc(100vh - 80px);
+  box-shadow: 0 24px 60px rgba(0,0,0,0.18);
+  transform: translateY(-12px); transition: transform 0.2s;
+  display: flex; flex-direction: column; overflow: hidden;
+}
+.novo-overlay.open .demand-modal-wrap { transform: translateY(0); }
+
+.demand-modal-header {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 18px 24px; background: #fff; border-bottom: 1.5px solid #e8e7e3;
+  flex-shrink: 0;
+}
+.demand-service-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+.demand-modal-title { font-size: 15px; font-weight: 800; color: #1a1a1a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.demand-modal-client { font-size: 11px; color: #9b9a97; margin-top: 1px; }
+
+.dm-action-btn {
+  width: 32px; height: 32px; border-radius: 9px; border: 1.5px solid #e8e7e3;
+  background: #f4f5f7; display: flex; align-items: center; justify-content: center;
+  cursor: pointer; color: #9b9a97; transition: all 0.15s; flex-shrink: 0;
+}
+.dm-action-btn:hover { background: #1a1a1a; color: #fff; border-color: #1a1a1a; }
+.dm-action-btn-danger:hover { background: #fde8e8; color: #b81a1a; border-color: #f5c6c6; }
+.dm-value-restricted {
+  font-size: 14px; font-weight: 800; color: #1a7a40;
+}
+.demand-status-btn {
+  display: flex; align-items: center; gap: 7px;
+  padding: 6px 12px; border-radius: 20px; border: 1.5px solid #e8e7e3;
+  background: #f4f5f7; font-size: 12px; font-weight: 700; color: #1a1a1a;
+  cursor: pointer; font-family: inherit; transition: border-color 0.15s;
+}
+.demand-status-btn:hover { border-color: #1a1a1a; }
+.demand-status-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+
+.demand-modal-body {
+  display: grid; grid-template-columns: 260px 1fr 280px;
+  flex: 1; min-height: 0; overflow: hidden;
+}
+.demand-col {
+  padding: 20px; display: flex; flex-direction: column; gap: 10px;
+  overflow-y: auto; min-height: 0;
+}
+.demand-col-info  { background: #f4f5f7; border-right: 1.5px solid #e8e7e3; }
+.demand-col-files { background: #fff; border-right: 1.5px solid #e8e7e3; }
+.demand-col-chat  { background: #fff; }
+
+.dm-section-title { font-size: 10px; font-weight: 700; color: #9b9a97; text-transform: uppercase; letter-spacing: .07em; }
+.dm-info-row { display: flex; flex-direction: column; gap: 2px; }
+.dm-info-label { font-size: 10px; font-weight: 700; color: #9b9a97; text-transform: uppercase; letter-spacing: .06em; }
+.dm-info-value { font-size: 13px; font-weight: 600; color: #1a1a1a; }
+.dm-desc-text { font-size: 12px; color: #4a4a4a; line-height: 1.6; }
+.dm-divider { height: 1px; background: #e8e7e3; margin: 2px 0; flex-shrink: 0; }
+
+/* file preview */
+.dm-file-preview-list { display: flex; flex-direction: column; gap: 8px; flex: 1; }
+.dm-files-empty { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 32px 0; color: #c0bfbd; font-size: 12px; }
+.dm-file-preview-item {
+  border: 1.5px solid #e8e7e3; border-radius: 12px; overflow: hidden;
+  background: #f4f5f7;
+}
+.dm-file-preview-img { width: 100%; max-height: 140px; object-fit: cover; display: block; }
+.dm-file-preview-info { display: flex; align-items: center; gap: 8px; padding: 8px 10px; }
+.dm-file-preview-name { font-size: 11px; font-weight: 600; color: #1a1a1a; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dm-file-preview-size { font-size: 10px; color: #9b9a97; flex-shrink: 0; }
+
+/* chat */
+.dm-online-bar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 6px 0; flex-shrink: 0; }
+.dm-online-user { display: flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 600; color: #1a1a1a; }
+.dm-online-dot  { width: 7px; height: 7px; border-radius: 50%; background: #1a7a40; flex-shrink: 0; }
+
+.dm-chat-messages {
+  flex: 1; display: flex; flex-direction: column; gap: 12px;
+  overflow-y: auto; padding: 4px 0; min-height: 0;
+}
+.dm-msg { display: flex; flex-direction: row; align-items: flex-start; gap: 8px; }
+.dm-msg-header { display: flex; align-items: center; gap: 6px; }
+.dm-msg-avatar { width: 22px; height: 22px; border-radius: 50%; font-size: 9px; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.dm-msg-name { font-size: 11px; font-weight: 700; color: #1a1a1a; }
+.dm-msg-time { font-size: 10px; color: #c0bfbd; }
+.dm-msg-text { font-size: 12px; color: #4a4a4a; line-height: 1.5; }
+.dm-msg.dm-msg-mine { display: flex; flex-direction: column; align-items: flex-end; gap: 0; }
+.dm-msg-header-mine { display: flex; align-items: center; gap: 6px; justify-content: flex-end; }
+.dm-msg-bubble-mine {
+  background: #1a1a1a; color: #fff;
+  font-size: 12px; line-height: 1.5;
+  padding: 8px 12px; border-radius: 14px 14px 4px 14px;
+  max-width: 90%; word-break: break-word; text-align: left;
+  margin-right: 4px;
+}
+
+.dm-chat-input-wrap {
+  display: flex; align-items: center; gap: 8px; flex-shrink: 0;
+  padding-top: 10px; border-top: 1.5px solid #f0f0ee; margin-top: 4px;
+}
+.dm-chat-input {
+  flex: 1; background: #f4f5f7; border: 1.5px solid transparent; border-radius: 20px;
+  padding: 9px 14px; font-size: 12px; font-family: inherit; color: #1a1a1a; outline: none;
+  transition: border-color 0.15s;
+}
+.dm-chat-input:focus { border-color: #1a1a1a; background: #fff; }
+.dm-chat-input::placeholder { color: rgba(26,26,26,0.35); }
+.dm-chat-send {
+  width: 34px; height: 34px; border-radius: 50%; background: #1a1a1a; border: none;
+  display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0;
+  transition: opacity 0.15s;
+}
+.dm-chat-send:hover { opacity: 0.8; }
+.task-modal-wrap {
+  background: #f4f5f7;
+  border-radius: 24px;
+  width: 700px;
+  max-width: calc(100vw - 48px);
+  box-shadow: 0 24px 60px rgba(0,0,0,0.18);
+  transform: translateY(-12px); transition: transform 0.2s;
+}
+.novo-overlay.open .task-modal-wrap { transform: translateY(0); }
+.task-modal-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 22px 24px 18px;
+  background: #fff;
+  border-bottom: 1.5px solid #e8e7e3;
+  border-radius: 24px 24px 0 0;
+}
+
+/* task modal 2-col layout */
+.task-modal-body {
+  display: grid; grid-template-columns: 1fr 1fr;
+  width: 100%; box-sizing: border-box;
+}
+.task-modal-col {
+  padding: 20px 24px 24px;
+  display: flex; flex-direction: column; gap: 14px;
+  background: #f4f5f7;
+  min-width: 0;
+}
+.task-modal-col:first-child { border-radius: 0 0 0 24px; }
+.task-modal-col:last-child  { border-radius: 0 0 24px 0; }
+
+/* input with icon */
+.task-input-wrap {
+  position: relative; display: flex; align-items: center;
+}
+.task-input-ico {
+  position: absolute; left: 12px; color: #9b9a97; pointer-events: none; flex-shrink: 0;
+}
+.task-input-icon { padding-left: 34px; }
+
+/* placeholder color fix — contraste claro sobre #f4f5f7 */
+.task-input { color: #1a1a1a; }
+.task-input::placeholder { color: #1a1a1a !important; opacity: 0.35 !important; }
+.task-input::-webkit-input-placeholder { color: #1a1a1a !important; opacity: 0.35 !important; }
+.task-input::-moz-placeholder { color: #1a1a1a !important; opacity: 0.35 !important; }
+.task-select.unset { color: rgba(26,26,26,0.35); }
+input[type="date"].task-input { color: rgba(26,26,26,0.35); }
+input[type="date"].task-input.has-value { color: #1a1a1a; }
+.task-label { font-size: 11px; font-weight: 700; color: #9b9a97; text-transform: uppercase; letter-spacing: .05em; }
+.task-input {
+  background: #fff; border: 1.5px solid #e8e7e3; border-radius: 12px;
+  padding: 10px 13px; font-size: 13px; font-family: inherit; color: #1a1a1a;
+  outline: none; width: 100%; box-sizing: border-box; transition: border-color 0.15s, background 0.15s;
+}
+.task-input:focus { border-color: #1a1a1a; }
+.task-textarea {
+  resize: none; min-height: 80px; max-height: 200px;
+  overflow-y: auto;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.task-textarea:focus { box-shadow: 0 0 0 3px rgba(26,26,26,0.06); }
+
+/* pasted image preview inside textarea wrapper */
+.desc-wrap { position: relative; display: flex; flex-direction: column; gap: 6px; }
+.desc-img-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.desc-img-item {
+  position: relative; width: 72px; height: 72px; border-radius: 10px;
+  overflow: hidden; border: 1.5px solid #e8e7e3; flex-shrink: 0; cursor: pointer;
+}
+.desc-img-item img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.desc-img-remove {
+  position: absolute; top: 3px; right: 3px; width: 18px; height: 18px;
+  border-radius: 50%; background: rgba(0,0,0,0.55); border: none; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; color: #fff; padding: 0;
+  opacity: 0; transition: opacity 0.15s;
+}
+.desc-img-item:hover .desc-img-remove { opacity: 1; }
+
+/* lightbox */
+.desc-lightbox {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.85);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 20000; cursor: zoom-out;
+}
+.desc-lightbox img { max-width: 90vw; max-height: 90vh; border-radius: 12px; }
+.task-select { appearance: none; cursor: pointer; }
+.task-status-btn {
+  display: flex; align-items: center; width: 100%;
+  background: #fff; border: 1.5px solid #e8e7e3; border-radius: 12px;
+  padding: 10px 13px; font-size: 13px; font-family: inherit;
+  cursor: pointer; transition: border-color 0.15s;
+}
+.task-status-btn.open { border-color: #1a1a1a; }
+.task-upload-area {
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  background: #f4f5f7; border: 1.5px dashed #e8e7e3; border-radius: 12px;
+  padding: 18px; cursor: pointer; transition: border-color 0.15s, background 0.15s;
+}
+.task-upload-area:hover { border-color: #1a1a1a; background: #eaeaea; }
+.task-upload-text { font-size: 13px; font-weight: 600; color: #1a1a1a; }
+.task-upload-sub  { font-size: 11px; color: #9b9a97; }
+.task-file-list   { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
+
+/* drop zone */
+.up-drop {
+  background: #f4f5f7; border-radius: 14px; padding: 24px 20px;
+  display: flex; flex-direction: column; align-items: center; gap: 7px;
+  cursor: pointer; transition: background 0.18s, border-color 0.18s;
+  border: 2px dashed #e8e7e3; position: relative;
+}
+.up-drop:hover, .up-drop.dragover { background: #eaeaea; border-color: #9b9a97; }
+.up-drop-icon {
+  width: 34px; height: 34px; border-radius: 9px; background: #e8e7e3;
+  border: 1px solid #dddcda; display: flex; align-items: center; justify-content: center;
+  margin-bottom: 2px; transition: transform 0.15s;
+}
+.up-drop:hover .up-drop-icon { transform: translateY(-2px); }
+.up-drop-title { font-size: 13px; font-weight: 600; color: #1a1a1a; text-align: center; }
+.up-drop-sub   { font-size: 11px; color: #9b9a97; text-align: center; }
+
+/* file items */
+.up-file-item {
+  background: #fff; border: 1.5px solid #e8e7e3; border-radius: 13px;
+  padding: 11px 13px; display: flex; align-items: center; gap: 10px;
+  animation: upSlideIn 0.2s ease;
+}
+@keyframes upSlideIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.up-badge {
+  background: #f4f5f7; border: 1px solid #e8e7e3; border-radius: 7px;
+  padding: 4px 7px; font-size: 9px; font-weight: 700; color: #9b9a97;
+  min-width: 36px; text-align: center; letter-spacing: .4px; flex-shrink: 0;
+}
+.up-info { flex: 1; min-width: 0; }
+.up-name {
+  font-size: 13px; font-weight: 600; color: #1a1a1a; margin-bottom: 1px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.up-size { font-size: 11px; color: #9b9a97; }
+.up-del {
+  background: none; border: 1px solid #e8e7e3; border-radius: 7px;
+  width: 30px; height: 30px; flex-shrink: 0; display: flex;
+  align-items: center; justify-content: center; cursor: pointer;
+  color: #9b9a97; transition: background 0.15s, color 0.15s, border-color 0.15s;
+  padding: 0;
+}
+.up-del:hover { background: #fde8e8; color: #b81a1a; border-color: #f5c6c6; }
+
+/* progress item */
+.up-prog-item {
+  background: #fff; border: 1.5px solid #e8e7e3; border-radius: 13px;
+  padding: 11px 13px; display: flex; flex-direction: column; gap: 8px;
+  animation: upSlideIn 0.2s ease;
+}
+.up-prog-row { display: flex; align-items: center; gap: 10px; }
+.up-prog-bar-wrap { height: 3px; background: #f4f5f7; border-radius: 99px; overflow: hidden; }
+.up-prog-bar { height: 3px; background: #1a1a1a; border-radius: 99px; width: 0%; transition: width 0.2s linear; }
+.up-cancel {
+  display: flex; align-items: center; justify-content: center;
+  width: 30px; height: 30px; border-radius: 7px;
+  border: 1px solid #e8e7e3; background: none; color: #9b9a97;
+  cursor: pointer; flex-shrink: 0; padding: 0;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+.up-cancel:hover { background: #fde8e8; color: #b81a1a; border-color: #f5c6c6; }
+
+/* confirm delete modal */
+.up-confirm-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.3);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 800; animation: upFadeIn 0.15s ease;
+}
+@keyframes upFadeIn { from { opacity: 0; } to { opacity: 1; } }
+.up-confirm-modal {
+  background: #fff; border-radius: 20px; padding: 24px 22px 20px;
+  width: 300px; display: flex; flex-direction: column; gap: 16px;
+  box-shadow: 0 8px 40px rgba(0,0,0,0.16);
+  animation: upPopIn 0.18s ease;
+}
+@keyframes upPopIn {
+  from { opacity: 0; transform: scale(0.96) translateY(6px); }
+  to   { opacity: 1; transform: scale(1) translateY(0); }
+}
+.up-confirm-icon {
+  width: 44px; height: 44px; border-radius: 11px;
+  background: #fde8e8; border: 1px solid #f5c6c6;
+  display: flex; align-items: center; justify-content: center;
+}
+.up-confirm-title { font-size: 14px; font-weight: 700; color: #1a1a1a; margin-bottom: 4px; }
+.up-confirm-desc  { font-size: 12px; color: #9b9a97; line-height: 1.5; }
+.up-confirm-fname {
+  font-size: 12px; font-weight: 600; color: #1a1a1a;
+  background: #f4f5f7; border-radius: 9px; padding: 9px 12px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.up-confirm-actions { display: flex; gap: 8px; }
+.up-confirm-cancel {
+  flex: 1; padding: 9px; border-radius: 10px; border: 1.5px solid #e8e7e3;
+  background: #f4f5f7; font-size: 13px; font-weight: 600; color: #1a1a1a;
+  cursor: pointer; font-family: inherit; transition: background 0.15s;
+}
+.up-confirm-cancel:hover { background: #eaeaea; }
+.up-confirm-delete {
+  flex: 1; padding: 9px; border-radius: 10px; border: none;
+  background: #1a1a1a; font-size: 13px; font-weight: 600; color: #fff;
+  cursor: pointer; font-family: inherit; transition: background 0.15s;
+}
+.up-confirm-delete:hover { background: #b81a1a; }
+
+/* ══ FILTER DROPDOWN ══ */
+.filter-wrap { position: relative; }.filter-active-dot {
+  display: none; width: 7px; height: 7px; border-radius: 50%;
+  background: #3b4fcf; margin-left: 2px; flex-shrink: 0;
+}
+.filter-active-dot.visible { display: inline-block; }
+.filter-dropdown {
+  display: none; position: absolute; top: calc(100% + 8px); left: 0;
+  background: #fff; border: 1.5px solid #e8e7e3; border-radius: 16px;
+  padding: 14px; min-width: 230px; z-index: 200;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.11);
+  flex-direction: column; gap: 2px;
+}
+.filter-dropdown.open { display: flex; }
+.filter-dropdown-title { font-size: 11px; font-weight: 700; color: #9b9a97; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 6px; }
+.filter-option {
+  display: flex; align-items: center; gap: 9px;
+  padding: 8px 10px; border-radius: 10px; cursor: pointer;
+  font-size: 13px; font-weight: 500; color: #1a1a1a;
+  transition: background .12s;
+}
+.filter-option:hover { background: #f4f5f7; }
+.filter-option input { display: none; }
+.filter-option .filter-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+.filter-option input:checked ~ * { font-weight: 700; }
+.filter-option input:checked + .filter-dot { outline: 2px solid currentColor; outline-offset: 2px; }
+.filter-option.checked { background: #f4f5f7; }
+.filter-clear {
+  margin-top: 8px; padding: 8px; border-radius: 10px; border: none;
+  background: #f4f5f7; font-size: 12px; font-weight: 600; color: #9b9a97;
+  cursor: pointer; width: 100%; text-align: center; transition: background .12s;
+}
+.filter-clear:hover { background: #1a1a1a; color: #fff; }
+.card.filtered-out { display: none; }
+
+/* ══ FILTER DROPDOWN ══ */
+.toast-container {
+  position: fixed; bottom: 88px; right: 24px;
+  display: flex; flex-direction: column-reverse; gap: 10px;
+  z-index: 900; pointer-events: none;
+}
+.toast {
+  display: flex; align-items: center; gap: 14px;
+  border-radius: 18px; padding: 16px 18px;
+  min-width: 320px; max-width: 380px;
+  border: none;
+  pointer-events: all;
+  animation: toastIn 0.32s cubic-bezier(0.34,1.56,0.64,1) forwards;
+  position: relative;
+}
+.toast.removing {
+  animation: toastOut 0.28s ease forwards;
+}
+@keyframes toastIn {
+  from { opacity: 0; transform: translateX(40px) scale(0.94); }
+  to   { opacity: 1; transform: translateX(0)   scale(1); }
+}
+@keyframes toastOut {
+  from { opacity: 1; transform: translateX(0) scale(1);    max-height: 120px; }
+  to   { opacity: 0; transform: translateX(40px) scale(0.94); max-height: 0; padding: 0; margin: 0; }
+}
+.toast-icon-wrap {
+  width: 44px; height: 44px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.toast-body { flex: 1; min-width: 0; }
+.toast-title { font-size: 13px; font-weight: 800; color: #1a1a1a; margin-bottom: 3px; line-height: 1.35; }
+.toast-desc  { font-size: 12px; color: #4a4a4a; line-height: 1.45; }
+.toast-close {
+  width: 24px; height: 24px; border-radius: 50%; background: transparent; border: none;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; color: #9b9a97; flex-shrink: 0; align-self: flex-start;
+  padding: 0; margin-top: 1px;
+}
+.toast-close:hover { color: #1a1a1a; }
+
+/* tipos — fundo suave + ícone circular colorido */
+.toast-prazo   { background: #fde8e8; }
+.toast-prazo   .toast-icon-wrap { background: #e53e3e; color: #fff; }
+.toast-prazo   .toast-title     { color: #7a1010; }
+.toast-prazo   .toast-desc      { color: #9b3030; }
+
+.toast-chat    { background: #e8eefb; }
+.toast-chat    .toast-icon-wrap { background: #3b4fcf; color: #fff; }
+.toast-chat    .toast-title     { color: #1a2560; }
+.toast-chat    .toast-desc      { color: #3b4fcf; }
+
+.toast-kanban  { background: #fdf4e3; }
+.toast-kanban  .toast-icon-wrap { background: #c27c00; color: #fff; }
+.toast-kanban  .toast-title     { color: #5c3a00; }
+.toast-kanban  .toast-desc      { color: #7a5000; }
+
+.toast-nova    { background: #e8f5ec; }
+.toast-nova    .toast-icon-wrap { background: #1a7a40; color: #fff; }
+.toast-nova    .toast-title     { color: #0d3d20; }
+.toast-nova    .toast-desc      { color: #1a7a40; }
+
+.toast-mencao  { background: #f3e8f5; }
+.toast-mencao  .toast-icon-wrap { background: #7a2cb8; color: #fff; }
+.toast-mencao  .toast-title     { color: #3d1460; }
+.toast-mencao  .toast-desc      { color: #7a2cb8; }
+
+.toast-sistema { background: #eef0f4; }
+.toast-sistema .toast-icon-wrap { background: #5b6b8a; color: #fff; }
+.toast-sistema .toast-title     { color: #1a1a2e; }
+.toast-sistema .toast-desc      { color: #5b6b8a; }
+
+.toast-fatura  { background: #fdf4e3; }
+.toast-fatura  .toast-icon-wrap { background: #c27c00; color: #fff; }
+.toast-fatura  .toast-title     { color: #5c3a00; }
+.toast-fatura  .toast-desc      { color: #7a5000; }
+
+.toast-demanda { background: #e8eefb; }
+.toast-demanda .toast-icon-wrap { background: #3b4fcf; color: #fff; }
+.toast-demanda .toast-title     { color: #1a2560; }
+.toast-demanda .toast-desc      { color: #3b4fcf; }
+
+/* botão de demo no topbar */
+.notif-demo-btn {
+  display: flex; align-items: center; justify-content: center;
+  width: 36px; height: 36px; border-radius: 10px;
+  background: transparent; border: none; cursor: pointer; color: #9b9a97;
+  position: relative; transition: background 0.15s;
+}
+.notif-demo-btn:hover { background: #f4f5f7; color: #1a1a1a; }
+.notif-badge {
+  position: absolute; top: 4px; right: 4px;
+  width: 8px; height: 8px; border-radius: 50%;
+  background: #e53e3e; border: 2px solid #fff;
+  display: none;
+}
+.notif-badge.visible { display: block; }
+</style>
+</head>
+<body>
+
+<!-- ══ ÍCONES SVG (inline, Heroicons outline) ══ -->
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none">
+  <symbol id="ico-user" viewBox="0 0 24 24"><path d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z"/></symbol>
+  <symbol id="ico-x" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6l12 12"/></symbol>
+  <symbol id="ico-plus" viewBox="0 0 24 24"><path d="M12 4.5v15m7.5-7.5h-15"/></symbol>
+  <symbol id="ico-search" viewBox="0 0 24 24"><path d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"/></symbol>
+  <symbol id="ico-filter" viewBox="0 0 24 24"><path d="M10.5 6h9.75M10.5 6a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0ZM3.75 6H4.5m5.25 12h9.75m-9.75 0a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m-3.75 0H4.5m-1.5-6h9.75m-9.75 0a1.5 1.5 0 0 0 3 0m-3 0a1.5 1.5 0 0 1 3 0m9.75 0H21"/></symbol>
+  <symbol id="ico-building" viewBox="0 0 24 24"><path d="M2.25 21h19.5m-18-18v18m10.5-18v18m6-13.5V21M6.75 6.75h.75m-.75 3h.75m-.75 3h.75m3-6h.75m-.75 3h.75m-.75 3h.75M6.75 21v-3.375c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21M3 3h12m-.75 4.5H21"/></symbol>
+  <symbol id="ico-calendar" viewBox="0 0 24 24"><path d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5"/></symbol>
+  <symbol id="ico-chat" viewBox="0 0 24 24"><path d="M8.625 12a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0H8.25m4.125 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0H12m4.125 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0h-.375M21 12c0 4.556-4.03 8.25-9 8.25a9.764 9.764 0 0 1-2.555-.337A5.972 5.972 0 0 1 5.41 20.97a5.969 5.969 0 0 1-.474-.065 4.48 4.48 0 0 0 .978-2.025c.09-.457-.133-.901-.467-1.226C3.93 16.178 3 14.189 3 12c0-4.556 4.03-8.25 9-8.25s9 3.694 9 8.25Z"/></symbol>
+  <symbol id="ico-chevron-left" viewBox="0 0 24 24"><path d="M15.75 19.5 8.25 12l7.5-7.5"/></symbol>
+  <symbol id="ico-chevron-right" viewBox="0 0 24 24"><path d="M8.25 4.5l7.5 7.5-7.5 7.5"/></symbol>
+  <symbol id="ico-dots" viewBox="0 0 24 24"><path d="M6.75 12a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0ZM12.75 12a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0ZM18.75 12a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Z"/></symbol>
+  <symbol id="ico-kanban" viewBox="0 0 24 24"><path d="M3.75 6A2.25 2.25 0 0 1 6 3.75h2.25A2.25 2.25 0 0 1 10.5 6v2.25a2.25 2.25 0 0 1-2.25 2.25H6a2.25 2.25 0 0 1-2.25-2.25V6ZM3.75 15.75A2.25 2.25 0 0 1 6 13.5h2.25a2.25 2.25 0 0 1 2.25 2.25V18a2.25 2.25 0 0 1-2.25 2.25H6A2.25 2.25 0 0 1 3.75 18v-2.25ZM13.5 6a2.25 2.25 0 0 1 2.25-2.25H18A2.25 2.25 0 0 1 20.25 6v2.25A2.25 2.25 0 0 1 18 10.5h-2.25a2.25 2.25 0 0 1-2.25-2.25V6ZM13.5 15.75a2.25 2.25 0 0 1 2.25-2.25H18a2.25 2.25 0 0 1 2.25 2.25V18A2.25 2.25 0 0 1 18 20.25h-2.25A2.25 2.25 0 0 1 13.5 18v-2.25Z"/></symbol>
+  <symbol id="ico-world" viewBox="0 0 24 24"><path d="M12 21a9.004 9.004 0 0 0 8.716-6.747M12 21a9.004 9.004 0 0 1-8.716-6.747M12 21c2.485 0 4.5-4.03 4.5-9S14.485 3 12 3m0 18c-2.485 0-4.5-4.03-4.5-9S9.515 3 12 3m0 0a8.997 8.997 0 0 1 7.843 4.582M12 3a8.997 8.997 0 0 0-7.843 4.582m15.686 0A11.953 11.953 0 0 1 12 10.5c-2.998 0-5.74-1.1-7.843-2.918m15.686 0A8.959 8.959 0 0 1 21 12c0 .778-.099 1.533-.284 2.253m0 0A17.919 17.919 0 0 1 12 16.5c-3.162 0-6.133-.815-8.716-2.247m0 0A9.015 9.015 0 0 1 3 12c0-1.605.42-3.113 1.157-4.418"/></symbol>
+  <symbol id="ico-users" viewBox="0 0 24 24"><path d="M18 18.72a9.094 9.094 0 0 0 3.741-.479 3 3 0 0 0-4.682-2.72m.94 3.198.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0 1 12 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 0 1 6 18.719m12 0a5.971 5.971 0 0 0-.941-3.197m0 0A5.995 5.995 0 0 0 12 12.75a5.995 5.995 0 0 0-5.058 2.772m0 0a3 3 0 0 0-4.681 2.72 8.986 8.986 0 0 0 3.74.477m.94-3.197a5.971 5.971 0 0 0-.94 3.197M15 6.75a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm6 3a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Zm-13.5 0a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Z"/></symbol>
+  <symbol id="ico-repeat" viewBox="0 0 24 24"><path d="M19.5 12c0-1.232-.046-2.453-.138-3.662a4.006 4.006 0 0 0-3.7-3.7 48.678 48.678 0 0 0-7.324 0 4.006 4.006 0 0 0-3.7 3.7c-.017.22-.032.441-.046.662M19.5 12l3-3m-3 3-3-3m-12 3c0 1.232.046 2.453.138 3.662a4.006 4.006 0 0 0 3.7 3.7 48.656 48.656 0 0 0 7.324 0 4.006 4.006 0 0 0 3.7-3.7c.017-.22.032-.441.046-.662M4.5 12l3 3m-3-3-3 3"/></symbol>
+  <symbol id="ico-brush" viewBox="0 0 24 24"><path d="M9.53 16.122a3 3 0 0 0-5.78 1.128 2.25 2.25 0 0 1-2.4 2.245 4.5 4.5 0 0 0 8.4-2.245c0-.399-.078-.78-.22-1.128Zm0 0a15.998 15.998 0 0 0 3.388-1.62m-5.043-.025a15.994 15.994 0 0 1 1.622-3.395m3.42 3.42a15.995 15.995 0 0 0 4.764-4.648l3.876-5.814a1.151 1.151 0 0 0-1.597-1.597L14.146 6.32a15.996 15.996 0 0 0-4.649 4.763m3.42 3.42a6.776 6.776 0 0 0-3.42-3.42"/></symbol>
+  <symbol id="ico-palette" viewBox="0 0 24 24"><path d="M4.098 19.902a3.75 3.75 0 0 0 5.304 0l6.401-6.402M6.75 21A3.75 3.75 0 0 1 3 17.25V4.125C3 3.504 3.504 3 4.125 3h5.25c.621 0 1.125.504 1.125 1.125v4.072M6.75 21a3.75 3.75 0 0 0 3.75-3.75V8.197M6.75 21h13.125c.621 0 1.125-.504 1.125-1.125v-5.25c0-.621-.504-1.125-1.125-1.125h-4.072M10.5 8.197l2.88-2.88c.438-.439 1.15-.439 1.59 0l3.712 3.713c.44.44.44 1.152 0 1.59l-2.879 2.88M6.75 17.25h.008v.008H6.75v-.008Z"/></symbol>
+  <symbol id="ico-badge" viewBox="0 0 24 24"><path d="M9 12.75 11.25 15 15 9.75M21 12c0 1.268-.63 2.39-1.593 3.068a3.745 3.745 0 0 1-.803 3.536 3.745 3.745 0 0 1-3.536.803A3.745 3.745 0 0 1 12 21c-1.268 0-2.39-.63-3.068-1.593a3.745 3.745 0 0 1-3.536-.803 3.745 3.745 0 0 1-.803-3.536A3.745 3.745 0 0 1 3 12c0-1.268.63-2.39 1.593-3.068a3.745 3.745 0 0 1 .803-3.536 3.745 3.745 0 0 1 3.536-.803A3.745 3.745 0 0 1 12 3c1.268 0 2.39.63 3.068 1.593a3.745 3.745 0 0 1 3.536.803 3.745 3.745 0 0 1 .803 3.536A3.745 3.745 0 0 1 21 12Z"/></symbol>
+  <symbol id="ico-sad" viewBox="0 0 24 24"><path d="M15.182 16.318A4.486 4.486 0 0 0 12.016 15a4.486 4.486 0 0 0-3.198 1.318M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM9.75 9.75c0 .414-.168.75-.375.75S9 10.164 9 9.75s.168-.75.375-.75.375.336.375.75Zm5.625 0c0 .414-.168.75-.375.75s-.375-.336-.375-.75.168-.75.375-.75.375.336.375.75Z"/></symbol>
+  <symbol id="ico-view-kanban" viewBox="0 0 24 24"><path d="M3.75 6A2.25 2.25 0 0 1 6 3.75h2.25A2.25 2.25 0 0 1 10.5 6v12a2.25 2.25 0 0 1-2.25 2.25H6A2.25 2.25 0 0 1 3.75 18V6ZM13.5 6a2.25 2.25 0 0 1 2.25-2.25H18A2.25 2.25 0 0 1 20.25 6v6A2.25 2.25 0 0 1 18 14.25h-2.25A2.25 2.25 0 0 1 13.5 12V6Z"/></symbol>
+  <symbol id="ico-share" viewBox="0 0 24 24"><path d="M7.217 10.907a2.25 2.25 0 1 0 0 2.186m0-2.186c.18.324.283.696.283 1.093s-.103.77-.283 1.093m0-2.186 9.566-5.314m-9.566 7.5 9.566 5.314m0 0a2.25 2.25 0 1 0 3.935 2.186 2.25 2.25 0 0 0-3.935-2.186Zm0-12.814a2.25 2.25 0 1 0 3.933-2.185 2.25 2.25 0 0 0-3.933 2.185Z"/></symbol>
+  <symbol id="ico-pencil" viewBox="0 0 24 24"><path d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125"/></symbol>
+  <symbol id="ico-trash" viewBox="0 0 24 24"><path d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0"/></symbol>
+  <symbol id="ico-view-recurrent" viewBox="0 0 24 24"><path d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99"/></symbol>
+  <symbol id="ico-bell" viewBox="0 0 24 24"><path d="M14.857 17.082a23.848 23.848 0 0 0 5.454-1.31A8.967 8.967 0 0 1 18 9.75V9A6 6 0 0 0 6 9v.75a8.967 8.967 0 0 1-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 0 1-5.714 0m5.714 0a3 3 0 1 1-5.714 0"/></symbol>
+  <symbol id="ico-note" viewBox="0 0 24 24"><path d="M16.862 4.487l1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L6.832 19.82a4.5 4.5 0 0 1-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 0 1 1.13-1.897L16.863 4.487zm0 0L19.5 7.125"/></symbol>
+  <symbol id="ico-clock" viewBox="0 0 24 24"><path d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></symbol>
+  <symbol id="ico-receipt" viewBox="0 0 24 24"><path d="M9 14.25l1.5 1.5 3-4.5M5.25 7.5A2.25 2.25 0 0 1 7.5 5.25h9a2.25 2.25 0 0 1 2.25 2.25v13.5a.75.75 0 0 1-1.143.638l-2.607-1.74-2.607 1.74a.75.75 0 0 1-.857 0l-2.607-1.74-2.607 1.74A.75.75 0 0 1 5.25 21V7.5Z"/></symbol>
+  <symbol id="ico-at" viewBox="0 0 24 24"><path d="M16.5 12a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0Zm0 0c0 1.657 1.007 3 2.25 3S21 13.657 21 12a9 9 0 1 0-2.636 6.364M16.5 12V8.25"/></symbol>
+  <symbol id="ico-cog" viewBox="0 0 24 24"><path d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.325.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 0 1 1.37.49l1.296 2.247a1.125 1.125 0 0 1-.26 1.431l-1.003.827c-.293.241-.438.613-.43.992a7.723 7.723 0 0 1 0 .255c-.008.378.137.75.43.991l1.004.827c.424.35.534.955.26 1.43l-1.298 2.247a1.125 1.125 0 0 1-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.47 6.47 0 0 1-.22.128c-.331.183-.581.495-.644.869l-.213 1.281c-.09.543-.56.94-1.11.94h-2.594c-.55 0-1.019-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 0 1-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 0 1-1.369-.49l-1.297-2.247a1.125 1.125 0 0 1 .26-1.431l1.004-.827c.292-.24.437-.613.43-.991a6.932 6.932 0 0 1 0-.255c.007-.38-.138-.751-.43-.992l-1.004-.827a1.125 1.125 0 0 1-.26-1.43l1.297-2.247a1.125 1.125 0 0 1 1.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.086.22-.128.332-.183.582-.495.644-.869l.214-1.28Z"/><path d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/></symbol>
+</svg>
+
+<!-- ══ LOGIN ══ -->
+<div class="login-overlay" id="loginOverlay">
+  <div class="login-card">
+    <div class="login-logo">
+      <svg viewBox="0 0 26 26"><circle cx="13" cy="13" r="11" stroke-dasharray="3 2"/><circle cx="13" cy="13" r="6" stroke-dasharray="2 2"/><circle cx="13" cy="13" r="2.5" fill="#fff" stroke="none"/></svg>
+    </div>
+    <div class="login-title">Bem-vindo de volta!</div>
+    <div class="login-sub">Primeira vez? <a href="#">Crie sua conta</a></div>
+    <span class="login-error" id="loginError">E-mail ou senha incorretos.</span>
+    <input class="login-field" type="email"    id="loginEmail"    value="admin@admin.com" placeholder="Seu e-mail">
+    <input class="login-field" type="password" id="loginPassword" value="admin123"        placeholder="Senha">
+    <button class="login-btn-primary" onclick="doLogin()">Entrar</button>
+    <button class="login-btn-secondary">Entrar com link mágico</button>
+    <div class="login-divider"><span>ou</span></div>
+    <button class="login-btn-sso">Single sign-on (SSO)</button>
+    <div class="login-terms">Ao entrar, você concorda com nossos<br><a href="#">Termos de Uso</a> e nossa <a href="#">Política de Privacidade</a>.</div>
+  </div>
+</div>
+
+<!-- ══ MODAL NOVO ══ -->
+<div class="novo-overlay" id="novoOverlay" onclick="if(event.target===this)closeNovoModal()">
+  <div class="novo-modal">
+    <div class="novo-header">
+      <span class="novo-title">Nova demanda</span>
+      <button class="novo-close" onclick="closeNovoModal()"><svg class="ico ico-md"><use href="#ico-x"/></svg></button>
+    </div>
+    <div class="novo-sub">Selecione o tipo de serviço</div>
+    <div class="novo-grid">
+      <div class="novo-item novo-sites"  onclick="openCreateForm('Sites','#ico-world','#3b4fcf')">
+        <div class="novo-item-icon"><svg class="ico ico-lg"><use href="#ico-world"/></svg></div>
+        <div><div class="novo-item-label">Sites</div><div class="novo-item-desc">Criação e desenvolvimento web</div></div>
+      </div>
+      <div class="novo-item novo-social" onclick="openCreateForm('Gestão de Redes Sociais','#ico-users','#c27c60')">
+        <div class="novo-item-icon"><svg class="ico ico-lg"><use href="#ico-users"/></svg></div>
+        <div><div class="novo-item-label">Gestão de Redes Sociais</div><div class="novo-item-desc">Conteúdo e comunidade</div></div>
+      </div>
+      <div class="novo-item novo-fee"    onclick="openCreateForm('Fee Mensal','#ico-repeat','#1a7a40')">
+        <div class="novo-item-icon"><svg class="ico ico-lg"><use href="#ico-repeat"/></svg></div>
+        <div><div class="novo-item-label">Fee Mensal</div><div class="novo-item-desc">Contrato recorrente</div></div>
+      </div>
+      <div class="novo-item novo-design" onclick="openCreateForm('Design','#ico-brush','#c27c00')">
+        <div class="novo-item-icon"><svg class="ico ico-lg"><use href="#ico-brush"/></svg></div>
+        <div><div class="novo-item-label">Design</div><div class="novo-item-desc">Peças e materiais gráficos</div></div>
+      </div>
+      <div class="novo-item novo-id"     onclick="openCreateForm('Identidade Visual','#ico-palette','#7a2cb8')">
+        <div class="novo-item-icon"><svg class="ico ico-lg"><use href="#ico-palette"/></svg></div>
+        <div><div class="novo-item-label">Identidade Visual</div><div class="novo-item-desc">Logo, marca e branding</div></div>
+      </div>
+      <div class="novo-item novo-marca"  onclick="openCreateForm('Registro de Marcas','#ico-badge','#b81a1a')">
+        <div class="novo-item-icon"><svg class="ico ico-lg"><use href="#ico-badge"/></svg></div>
+        <div><div class="novo-item-label">Registro de Marcas</div><div class="novo-item-desc">Proteção e propriedade intelectual</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MODAL CRIAR DEMANDA ══ -->
+<div class="novo-overlay" id="createOverlay" onclick="if(event.target===this)closeCreateForm()">
+  <div class="task-modal-wrap" style="max-width:800px">
+    <div class="task-modal-header">
+      <div style="display:flex;align-items:center;gap:10px">
+        <div id="cf-service-dot" style="width:10px;height:10px;border-radius:50%;flex-shrink:0"></div>
+        <div>
+          <div class="novo-title">Nova Demanda</div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <button class="btn btn-primary btn-sm" onclick="submitCreateForm()">
+          <svg class="ico ico-sm" style="stroke:#fff"><use href="#ico-plus"/></svg> Criar demanda
+        </button>
+        <button class="novo-close" onclick="closeCreateForm()"><svg class="ico ico-md"><use href="#ico-x"/></svg></button>
+      </div>
+    </div>
+    <div class="task-modal-body" style="grid-template-columns:1fr 1fr">
+
+      <!-- COL 1: campos principais -->
+      <div class="task-modal-col">
+        <div class="task-field-group">
+          <label class="task-label">Título</label>
+          <input class="task-input" type="text" id="cfTitle" placeholder="Ex: Redesign da página inicial...">
+        </div>
+        <div class="task-field-group">
+          <label class="task-label">Descrição</label>
+          <textarea class="task-input task-textarea" id="cfDesc" placeholder="Descreva o escopo da demanda..." rows="4" oninput="autoResize(this)" onpaste="handleDescPaste(event,'cfDescImgs')"></textarea>
+          <div class="desc-img-list" id="cfDescImgs"></div>
+        </div>
+        <div class="task-field-group">
+          <label class="task-label">Cliente</label>
+          <button class="task-input task-status-btn" id="cfClientBtn" onclick="toggleCfDropdown('cfClientDrop',event)" type="button">
+            <svg class="ico ico-sm" style="color:#9b9a97;flex-shrink:0"><use href="#ico-building"/></svg>
+            <span id="cfClientLabel" style="flex:1;text-align:left;margin-left:8px;color:rgba(26,26,26,0.35)">Selecione o cliente</span>
+            <svg class="ico ico-sm" style="color:#9b9a97;flex-shrink:0"><use href="#ico-chevron-down"/></svg>
+          </button>
+        </div>
+        <div class="task-field-group">
+          <label class="task-label">Responsáveis</label>
+          <div id="cfAvatarPicker" class="cf-avatar-picker">
+            <div class="cf-avatar-opt av-1" data-av="av-1|LA" onclick="toggleCfAvatar(this)" title="LA"><div class="avatar av-1">LA</div></div>
+            <div class="cf-avatar-opt av-2" data-av="av-2|MF" onclick="toggleCfAvatar(this)" title="MF"><div class="avatar av-2">MF</div></div>
+            <div class="cf-avatar-opt av-3" data-av="av-3|RS" onclick="toggleCfAvatar(this)" title="RS"><div class="avatar av-3">RS</div></div>
+            <div class="cf-avatar-opt av-4" data-av="av-4|BT" onclick="toggleCfAvatar(this)" title="BT"><div class="avatar av-4">BT</div></div>
+            <div class="cf-avatar-opt av-5" data-av="av-5|CA" onclick="toggleCfAvatar(this)" title="CA"><div class="avatar av-5">CA</div></div>
+          </div>
+        </div>
+        <div class="task-field-group">
+          <label class="task-label">Prazo</label>
+          <button class="task-input task-status-btn" id="cfDateBtn" onclick="toggleCfDate(event)" type="button">
+            <svg class="ico ico-sm" style="color:#9b9a97;flex-shrink:0"><use href="#ico-calendar"/></svg>
+            <span id="cfDateLabel" style="flex:1;text-align:left;margin-left:8px;color:rgba(26,26,26,0.35)">Selecione a data</span>
+            <svg class="ico ico-sm" style="color:#9b9a97;flex-shrink:0"><use href="#ico-chevron-down"/></svg>
+          </button>
+        </div>
+        <div class="task-field-group">
+          <label class="task-label">Valor da demanda</label>
+          <div style="position:relative">
+            <span style="position:absolute;left:13px;top:50%;transform:translateY(-50%);font-size:13px;color:#9b9a97;font-weight:600">R$</span>
+            <input class="task-input" type="text" id="cfValue" placeholder="0,00" style="padding-left:36px">
+          </div>
+        </div>
+      </div>
+
+      <!-- COL 2: apenas upload -->
+      <div class="task-modal-col">
+        <div class="task-field-group" style="flex:1;display:flex;flex-direction:column">
+          <label class="task-label">Anexos</label>
+          <div class="up-drop" id="cfUpDrop">
+            <input type="file" id="cfUpInput" multiple style="position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%">
+            <div class="up-drop-icon"><svg class="ico ico-md" style="color:#9b9a97"><use href="#ico-plus"/></svg></div>
+            <span class="up-drop-title">Solte arquivos aqui ou clique</span>
+            <span class="up-drop-sub">Máximo 1 GB por arquivo</span>
+          </div>
+          <div id="cfUpFileList" class="task-file-list"></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- CLIENT DROPDOWN -->
+<div id="cfClientDrop" style="display:none;position:fixed;z-index:10000;background:#fff;border:1.5px solid #e8e7e3;border-radius:14px;padding:6px;box-shadow:0 8px 24px rgba(0,0,0,0.12);min-width:220px">
+  <div class="filter-option" onclick="setCfClient('Agência Nova Era')"><svg class="ico ico-sm" style="color:#9b9a97"><use href="#ico-building"/></svg> Agência Nova Era</div>
+  <div class="filter-option" onclick="setCfClient('Loja Vertice')"><svg class="ico ico-sm" style="color:#9b9a97"><use href="#ico-building"/></svg> Loja Vertice</div>
+  <div class="filter-option" onclick="setCfClient('FinTech Brasil')"><svg class="ico ico-sm" style="color:#9b9a97"><use href="#ico-building"/></svg> FinTech Brasil</div>
+  <div class="filter-option" onclick="setCfClient('SaaS Corp')"><svg class="ico ico-sm" style="color:#9b9a97"><use href="#ico-building"/></svg> SaaS Corp</div>
+  <div class="filter-option" onclick="setCfClient('StartupX')"><svg class="ico ico-sm" style="color:#9b9a97"><use href="#ico-building"/></svg> StartupX</div>
+  <div class="filter-option" onclick="setCfClient('CloudBase')"><svg class="ico ico-sm" style="color:#9b9a97"><use href="#ico-building"/></svg> CloudBase</div>
+</div>
+
+<!-- CF DATE PICKER -->
+<div id="cfDatePicker" style="display:none;position:fixed;z-index:10000;background:#fff;border:1.5px solid #e8e7e3;border-radius:16px;padding:14px;box-shadow:0 8px 24px rgba(0,0,0,0.12)">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+    <button onclick="cfDpPrev()" style="background:none;border:none;cursor:pointer;padding:4px 8px;border-radius:8px;font-size:16px;color:#1a1a1a" onmouseover="this.style.background='#f4f5f7'" onmouseout="this.style.background='none'">‹</button>
+    <span id="cfDpMonth" style="font-size:13px;font-weight:700;color:#1a1a1a"></span>
+    <button onclick="cfDpNext()" style="background:none;border:none;cursor:pointer;padding:4px 8px;border-radius:8px;font-size:16px;color:#1a1a1a" onmouseover="this.style.background='#f4f5f7'" onmouseout="this.style.background='none'">›</button>
+  </div>
+  <div id="cfDpGrid" style="display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center"></div>
+</div>
+
+<!-- ══ MODAL BUSCA ══ -->
+<div class="search-overlay" id="searchOverlay" onclick="if(event.target===this)closeSearchModal()">
+  <div class="search-modal">
+    <div class="search-input-wrap">
+      <svg class="ico ico-md"><use href="#ico-search"/></svg>
+      <input class="search-input" id="searchInput" type="text" placeholder="Buscar demandas, clientes, serviços..." oninput="doSearch(this.value)">
+      <button class="search-close" onclick="closeSearchModal()"><svg class="ico ico-sm"><use href="#ico-x"/></svg></button>
+    </div>
+    <div class="search-results" id="searchResults">
+      <div class="search-section-title">Sugestões</div>
+      <div class="search-result-item active" onmouseenter="setActive(this)"><div class="search-result-icon"><svg class="ico ico-sm"><use href="#ico-kanban"/></svg></div><div><div class="search-result-title">Redesign da página inicial do site</div><div class="search-result-sub">Demanda · Agência Nova Era</div></div></div>
+      <div class="search-result-item" onmouseenter="setActive(this)"><div class="search-result-icon"><svg class="ico ico-sm"><use href="#ico-kanban"/></svg></div><div><div class="search-result-title">Integração API de pagamentos Pix</div><div class="search-result-sub">Demanda · FinTech Brasil</div></div></div>
+      <div class="search-result-item" onmouseenter="setActive(this)"><div class="search-result-icon"><svg class="ico ico-sm"><use href="#ico-kanban"/></svg></div><div><div class="search-result-title">Protótipo do app mobile v2</div><div class="search-result-sub">Demanda · StartupX</div></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ TOPBAR ══ -->
+<div class="topbar">
+  <div class="topbar-inner">
+    <div class="nav-left">
+      <div class="nav-item active" onclick="setNav(this)">
+        <svg class="ico ico-md nav-ico"><use href="#ico-view-kanban"/></svg>
+        <span class="nav-label">Demandas</span>
+      </div>
+      <div class="nav-item" onclick="setNav(this)">
+        <svg class="ico ico-md nav-ico"><use href="#ico-users"/></svg>
+        <span class="nav-label">Clientes</span>
+      </div>
+      <div class="nav-item" onclick="setNav(this)">
+        <svg class="ico ico-md nav-ico"><use href="#ico-world"/></svg>
+        <span class="nav-label">Serviços</span>
+      </div>
+      <div class="nav-item" onclick="setNav(this)">
+        <svg class="ico ico-md nav-ico"><use href="#ico-receipt"/></svg>
+        <span class="nav-label">Financeiro</span>
+      </div>
+      <div class="nav-item" onclick="setNav(this)">
+        <svg class="ico ico-md nav-ico"><use href="#ico-note"/></svg>
+        <span class="nav-label">Anotações</span>
+      </div>
+    </div>
+  <div class="nav-right">
+      <button class="notif-demo-btn" id="notifDemoBtn" onclick="triggerDemoNotif()" title="Simular notificação">
+        <svg class="ico ico-md"><use href="#ico-bell"/></svg>
+        <span class="notif-badge" id="notifBadge"></span>
+      </button>
+      <div class="admin-wrap" id="adminWrap">
+        <div class="admin-block" onclick="toggleAdminMenu(event)">
+          <div class="admin-icon">LA</div>
+          <div class="admin-info">
+            <span class="admin-name">Lucas Almeida</span>
+            <span class="admin-role">Administrador</span>
+          </div>
+        </div>
+        <div class="admin-dropdown" id="adminDropdown">
+          <div class="admin-dropdown-header">
+            <div class="admin-dropdown-avatar">LA</div>
+            <div class="admin-dropdown-info">
+              <div class="admin-dropdown-name">Lucas Almeida</div>
+              <div class="admin-dropdown-email">admin@admin.com</div>
+            </div>
+          </div>
+          <div class="admin-dd-item">
+            <svg class="ico ico-sm"><use href="#ico-user"/></svg> Meu perfil
+          </div>
+          <div class="admin-dd-item">
+            <svg class="ico ico-sm"><use href="#ico-cog"/></svg> Configurações
+          </div>
+          <div class="admin-dd-sep"></div>
+          <div class="admin-dd-item danger">
+            <svg class="ico ico-sm"><use href="#ico-x"/></svg> Sair
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ PAGE ══ -->
+<div class="page">
+
+  <div class="toolbar">
+    <button class="btn btn-primary" onclick="openNovo()"><svg class="ico ico-sm" style="stroke:#fff"><use href="#ico-plus"/></svg> Novo</button>
+    <button class="btn btn-outline" onclick="openSearch()"><svg class="ico ico-sm"><use href="#ico-search"/></svg> Buscar</button>
+    <div class="filter-wrap">
+      <button class="btn btn-outline" id="filterBtn" onclick="toggleFilter()"><svg class="ico ico-sm"><use href="#ico-filter"/></svg> Filtro <span class="filter-active-dot" id="filterActiveDot"></span></button>
+      <div class="filter-dropdown" id="filterDropdown">
+        <div class="filter-dropdown-title">Tipo de serviço</div>
+        <label class="filter-option"><input type="checkbox" value="sites"    onchange="applyFilter()"> <span class="filter-dot" style="background:#3b4fcf"></span> Sites</label>
+        <label class="filter-option"><input type="checkbox" value="social"   onchange="applyFilter()"> <span class="filter-dot" style="background:#c27c60"></span> Gestão de Redes Sociais</label>
+        <label class="filter-option"><input type="checkbox" value="fee"      onchange="applyFilter()"> <span class="filter-dot" style="background:#1a7a40"></span> Fee Mensal</label>
+        <label class="filter-option"><input type="checkbox" value="design"   onchange="applyFilter()"> <span class="filter-dot" style="background:#c27c00"></span> Design</label>
+        <label class="filter-option"><input type="checkbox" value="idvisual" onchange="applyFilter()"> <span class="filter-dot" style="background:#7a2cb8"></span> Identidade Visual</label>
+        <label class="filter-option"><input type="checkbox" value="marcas"   onchange="applyFilter()"> <span class="filter-dot" style="background:#b81a1a"></span> Registro de Marcas</label>
+        <button class="filter-clear" onclick="clearFilter()">Limpar filtro</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="main">
+
+    <!-- KANBAN -->
+    <div class="kanban-wrap" id="view-kanban">
+      <div class="kanban-board">
+
+        <div class="kanban-col col-gray">
+          <div class="col-header">
+            <div class="col-header-left">
+              <span class="col-dot dot-gray"></span>
+              <span class="col-title">Não iniciado</span>
+              <span class="col-count">2</span>
+            </div>
+            <div class="col-actions">
+              <div class="col-btn"><svg class="ico ico-sm"><use href="#ico-dots"/></svg></div>
+              <div class="col-btn"><svg class="ico ico-sm"><use href="#ico-plus"/></svg></div>
+            </div>
+          </div>
+          <div class="card" data-service="sites" onclick="openDemandModal({title:'Redesign da página inicial do site',client:'Agência Nova Era',service:'Sites',status:'pending',due:'2026-05-18',avatars:['av-1|LA'],desc:'Redesign completo da página inicial, incluindo novo layout, identidade visual atualizada e otimização para mobile.',files:[]})">
+            <div class="card-title">Redesign da página inicial do site</div>
+            <div class="card-client">Agência Nova Era</div>
+            <div class="card-footer">
+              <div class="card-avatars"><div class="avatar av-1">LA</div></div>
+              <div class="card-meta">
+                <span class="card-meta-item date-label" data-due="today"><svg class="ico ico-sm"><use href="#ico-calendar"/></svg></span>
+                <span class="card-meta-item"><svg class="ico ico-sm"><use href="#ico-chat"/></svg><div class="badge-red">2</div></span>
+              </div>
+            </div>
+          </div>
+          <div class="card" data-service="design" onclick="openDemandModal({title:'Criação de layout para e-commerce',client:'Loja Vertice',service:'Design',status:'pending',due:'2026-08-05',avatars:['av-2|MF','av-3|RS','av-4|BT'],desc:'Criação de layout responsivo para loja virtual com foco em conversão, UX e identidade da marca.',files:[]})">
+            <div class="card-title">Criação de layout para e-commerce</div>
+            <div class="card-client">Loja Vertice</div>
+            <div class="card-footer">
+              <div class="card-avatars">
+                <div class="avatar av-2">MF</div>
+                <div class="avatar av-3">RS</div>
+                <div class="avatar av-4">BT</div>
+                <span class="avatar-more">+3</span>
+              </div>
+              <div class="card-meta">
+                <span class="card-meta-item date-label" data-due="2026-08-05"><svg class="ico ico-sm"><use href="#ico-calendar"/></svg></span>
+                <span class="card-meta-item"><svg class="ico ico-sm"><use href="#ico-chat"/></svg> Chat</span>
+              </div>
+            </div>
+          </div>
+          <div class="add-btn" onclick="openNovo()"><svg class="ico ico-sm"><use href="#ico-plus"/></svg> Adicionar Demanda</div>
+        </div>
+
+        <div class="kanban-col col-blue">
+          <div class="col-header">
+            <div class="col-header-left">
+              <span class="col-dot dot-blue"></span>
+              <span class="col-title">Iniciado</span>
+              <span class="col-count">2</span>
+            </div>
+            <div class="col-actions">
+              <div class="col-btn"><svg class="ico ico-sm"><use href="#ico-dots"/></svg></div>
+              <div class="col-btn"><svg class="ico ico-sm"><use href="#ico-plus"/></svg></div>
+            </div>
+          </div>
+          <div class="card" data-service="sites" onclick="openDemandModal({title:'Integração API de pagamentos Pix',client:'FinTech Brasil',service:'Sites',status:'doing',due:'2026-05-19',avatars:['av-3|RS','av-5|CA'],desc:'Integração com API do Banco Central para pagamentos instantâneos via Pix no checkout da plataforma.',files:[]})">
+            <div class="card-title">Integração API de pagamentos Pix</div>
+            <div class="card-client">FinTech Brasil</div>
+            <div class="card-footer">
+              <div class="card-avatars">
+                <div class="avatar av-3">RS</div>
+                <div class="avatar av-5">CA</div>
+              </div>
+              <div class="card-meta">
+                <span class="card-meta-item date-label" data-due="2026-05-19"><svg class="ico ico-sm"><use href="#ico-calendar"/></svg></span>
+                <span class="card-meta-item"><svg class="ico ico-sm"><use href="#ico-chat"/></svg> Chat</span>
+              </div>
+            </div>
+          </div>
+          <div class="card" data-service="fee" onclick="openDemandModal({title:'Dashboard painel de controle admin',client:'SaaS Corp',service:'Fee Mensal',status:'doing',due:'2026-05-25',avatars:['av-4|BT'],desc:'Desenvolvimento de painel administrativo com métricas em tempo real, gestão de usuários e relatórios.',files:[]})">
+            <div class="card-title">Dashboard painel de controle admin</div>
+            <div class="card-client">SaaS Corp</div>
+            <div class="card-footer">
+              <div class="card-avatars"><div class="avatar av-4">BT</div></div>
+              <div class="card-meta">
+                <span class="card-meta-item date-label" data-due="2026-05-25"><svg class="ico ico-sm"><use href="#ico-calendar"/></svg></span>
+                <span class="card-meta-item"><svg class="ico ico-sm"><use href="#ico-chat"/></svg> Chat</span>
+              </div>
+            </div>
+          </div>
+          <div class="add-btn" onclick="openNovo()"><svg class="ico ico-sm"><use href="#ico-plus"/></svg> Adicionar Demanda</div>
+        </div>
+
+        <div class="kanban-col col-yellow">
+          <div class="col-header">
+            <div class="col-header-left">
+              <span class="col-dot dot-yellow"></span>
+              <span class="col-title">Em revisão</span>
+              <span class="col-count">1</span>
+            </div>
+            <div class="col-actions">
+              <div class="col-btn"><svg class="ico ico-sm"><use href="#ico-dots"/></svg></div>
+              <div class="col-btn"><svg class="ico ico-sm"><use href="#ico-plus"/></svg></div>
+            </div>
+          </div>
+          <div class="card" data-service="design" onclick="openDemandModal({title:'Protótipo do app mobile v2',client:'StartupX',service:'Design',status:'review',due:'2026-05-18',avatars:['av-1|LA','av-2|MF'],desc:'Prototipagem de alta fidelidade da segunda versão do aplicativo mobile, com fluxos redesenhados e novo sistema de design.',files:[]})">
+            <div class="card-title">Protótipo do app mobile v2</div>
+            <div class="card-client">StartupX</div>
+            <div class="card-footer">
+              <div class="card-avatars">
+                <div class="avatar av-1">LA</div>
+                <div class="avatar av-2">MF</div>
+              </div>
+              <div class="card-meta">
+                <span class="card-meta-item date-label" data-due="2026-05-18"><svg class="ico ico-sm"><use href="#ico-calendar"/></svg></span>
+                <span class="card-meta-item"><svg class="ico ico-sm"><use href="#ico-chat"/></svg><div class="badge-red">1</div></span>
+              </div>
+            </div>
+          </div>
+          <div class="add-btn" onclick="openNovo()"><svg class="ico ico-sm"><use href="#ico-plus"/></svg> Adicionar Demanda</div>
+        </div>
+
+        <div class="kanban-col col-green">
+          <div class="col-header">
+            <div class="col-header-left">
+              <span class="col-dot dot-green"></span>
+              <span class="col-title">Finalizado</span>
+              <span class="col-count">1</span>
+            </div>
+            <div class="col-actions">
+              <div class="col-btn"><svg class="ico ico-sm"><use href="#ico-dots"/></svg></div>
+              <div class="col-btn"><svg class="ico ico-sm"><use href="#ico-plus"/></svg></div>
+            </div>
+          </div>
+          <div class="card" data-service="sites" onclick="openDemandModal({title:'Deploy ambiente de produção AWS',client:'CloudBase',service:'Sites',status:'done',due:'2026-05-12',avatars:['av-5|CA'],desc:'Configuração e deploy do ambiente de produção na AWS com CI/CD, monitoramento e auto-scaling.',files:[]})">
+            <div class="card-title">Deploy ambiente de produção AWS</div>
+            <div class="card-client">CloudBase</div>
+            <div class="card-footer">
+              <div class="card-avatars"><div class="avatar av-5">CA</div></div>
+              <div class="card-meta">
+                <span class="card-meta-item date-label" data-due="2026-05-12"><svg class="ico ico-sm"><use href="#ico-calendar"/></svg></span>
+                <span class="card-meta-item"><svg class="ico ico-sm"><use href="#ico-chat"/></svg> Chat</span>
+              </div>
+            </div>
+          </div>
+          <div class="add-btn" onclick="openNovo()"><svg class="ico ico-sm"><use href="#ico-plus"/></svg> Adicionar Demanda</div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- VIEW RECORRENTES -->
+    <div class="kanban-wrap" id="view-recurrent" style="display:none">
+      <div class="recurrent-grid">
+
+        <!-- COLUNA 1: CLIENTES -->
+        <div class="rec-col" id="recClientCol">
+          <div class="rec-col-header">
+            <div class="rec-col-header-left">
+              <span class="col-title">Clientes</span>
+              <span class="col-count">4</span>
+            </div>
+          </div>
+          <div class="card" data-service="fee" onclick="selectClient(this,'SaaS Corp')" data-client="SaaS Corp" style="cursor:pointer">
+            <div class="card-title">Fee Mensal — SaaS Corp</div>
+            <div class="card-client">SaaS Corp</div>
+            <div class="card-footer">
+              <div class="card-avatars"><div class="avatar av-5">CA</div></div>
+              <div class="card-meta">
+                <span class="card-meta-item"><span class="service-tag fee">Fee Mensal</span></span>
+              </div>
+            </div>
+          </div>
+          <div class="card" data-service="sites" onclick="selectClient(this,'Agência Apex')" data-client="Agência Apex" style="cursor:pointer">
+            <div class="card-title">Manutenção mensal — Agência Apex</div>
+            <div class="card-client">Agência Apex</div>
+            <div class="card-footer">
+              <div class="card-avatars"><div class="avatar av-1">LA</div></div>
+              <div class="card-meta">
+                <span class="card-meta-item"><span class="service-tag sites">Sites</span></span>
+              </div>
+            </div>
+          </div>
+          <div class="card" data-service="social" onclick="selectClient(this,'Loja Vertice')" data-client="Loja Vertice" style="cursor:pointer">
+            <div class="card-title">Gestão de redes — Loja Vertice</div>
+            <div class="card-client">Loja Vertice</div>
+            <div class="card-footer">
+              <div class="card-avatars"><div class="avatar av-2">MF</div><div class="avatar av-3">RS</div></div>
+              <div class="card-meta">
+                <span class="card-meta-item"><span class="service-tag social">Redes Sociais</span></span>
+              </div>
+            </div>
+          </div>
+          <div class="card" data-service="social" onclick="selectClient(this,'FinTech Brasil')" data-client="FinTech Brasil" style="cursor:pointer">
+            <div class="card-title">Social media — FinTech Brasil</div>
+            <div class="card-client">FinTech Brasil</div>
+            <div class="card-footer">
+              <div class="card-avatars"><div class="avatar av-4">BT</div></div>
+              <div class="card-meta">
+                <span class="card-meta-item"><span class="service-tag social">Redes Sociais</span></span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- COLUNA 2: TAREFAS -->
+        <div class="rec-col" id="recClientCol">
+          <div class="rec-col-header">
+            <div class="rec-col-header-left">
+              <span class="col-title">Tarefas — <span id="taskClientLabel">SaaS Corp</span></span>
+              <span class="col-count" id="taskCount">2</span>
+            </div>
+            <button class="btn btn-primary btn-sm" onclick="openTaskModal()">
+              <svg class="ico ico-sm" style="stroke:#fff"><use href="#ico-plus"/></svg> Tarefa
+            </button>
+          </div>
+          <div class="task-list" id="taskList">
+            <!-- tarefas injetadas por JS -->
+          </div>
+          <div class="task-empty" id="taskEmpty" style="display:none">
+            <svg class="ico" style="width:28px;height:28px;color:#c0bfbd"><use href="#ico-sad"/></svg>
+            <span>Nenhuma tarefa para este cliente</span>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- LATERAL -->
+    <div class="right-col">
+      <div class="cal-card">
+        <div class="cal-nav">
+          <span class="cal-month" id="calMonthLabel"></span>
+          <div class="cal-arrows">
+            <button class="cal-arrow" onclick="changeMonth(-1)"><svg class="ico ico-sm"><use href="#ico-chevron-left"/></svg></button>
+            <button class="cal-arrow" onclick="changeMonth(1)"><svg class="ico ico-sm"><use href="#ico-chevron-right"/></svg></button>
+          </div>
+        </div>
+        <div class="cal-grid" id="calGrid"></div>
+      </div>
+      <div class="events-card">
+        <div class="events-title">Eventos do mês</div>
+        <div id="eventsList"></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══ PAGE CLIENTES ══ -->
+<div id="page-clientes" class="page">
+
+  <div class="toolbar">
+    <button class="btn btn-primary" onclick="openNewClient()"><svg class="ico ico-sm" style="stroke:#fff"><use href="#ico-plus"/></svg> Novo cliente</button>
+    <button class="btn btn-outline" onclick="openSearch()"><svg class="ico ico-sm"><use href="#ico-search"/></svg> Buscar</button>
+  </div>
+
+  <div class="cl-layout">
+
+    <!-- COL 1: lista -->
+    <div class="cl-col">
+      <div class="cl-col-header">
+        <span class="cl-col-title">Clientes</span>
+        <span class="cl-count" id="clCount">4</span>
+      </div>
+      <div class="cl-list" id="clList">
+        <!-- injetado por JS -->
+      </div>
+    </div>
+
+    <!-- COL 2: detalhe -->
+    <div id="clDetailCol" class="cl-col">
+      <div class="cl-empty-col">
+        <svg class="ico" style="width:32px;height:32px"><use href="#ico-users"/></svg>
+        <p>Selecione um cliente para ver os detalhes</p>
+      </div>
+    </div>
+
+    <!-- COL 3: demandas -->
+    <div class="cl-col" id="clDemandsCol">
+      <div class="cl-empty-col">
+        <svg class="ico" style="width:32px;height:32px"><use href="#ico-view-kanban"/></svg>
+        <p>As demandas do cliente aparecerão aqui</p>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══ MODAL NOVO CLIENTE ══ -->
+<div class="novo-overlay" id="newClientOverlay" onclick="if(event.target===this)closeNewClient()">
+  <div class="task-modal-wrap" style="max-width:560px;width:560px">
+    <div class="task-modal-header">
+      <div style="display:flex;align-items:center;gap:10px">
+        <div style="width:10px;height:10px;border-radius:50%;background:#3b4fcf;flex-shrink:0"></div>
+        <div>
+          <div class="novo-title">Novo Cliente</div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <button class="btn btn-primary btn-sm" onclick="submitNewClient()">
+          <svg class="ico ico-sm" style="stroke:#fff"><use href="#ico-plus"/></svg> Cadastrar
+        </button>
+        <button class="novo-close" onclick="closeNewClient()"><svg class="ico ico-md"><use href="#ico-x"/></svg></button>
+      </div>
+    </div>
+    <div class="task-modal-col" style="border-radius:0 0 24px 24px;display:flex;flex-direction:column;gap:14px;padding:20px 24px 24px">
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+        <div class="task-field-group" style="grid-column:1/-1">
+          <label class="task-label">Nome do cliente *</label>
+          <input class="task-input" id="nc-name" type="text" placeholder="Ex: SaaS Corp">
+        </div>
+        <div class="task-field-group">
+          <label class="task-label">Segmento</label>
+          <input class="task-input" id="nc-segment" type="text" placeholder="Ex: Tecnologia">
+        </div>
+        <div class="task-field-group" style="position:relative">
+          <label class="task-label">Cidade</label>
+          <input class="task-input" id="nc-city" type="text" placeholder="Digite uma cidade..." autocomplete="off" oninput="filterCidades(this.value)" onblur="setTimeout(()=>hideCidades(),150)">
+          <div id="nc-city-list" style="display:none;position:absolute;top:100%;left:0;right:0;z-index:10000;background:#fff;border:1.5px solid #e8e7e3;border-radius:12px;margin-top:4px;max-height:180px;overflow-y:auto;box-shadow:0 8px 24px rgba(0,0,0,0.10)"></div>
+        </div>
+        <div class="task-field-group">
+          <label class="task-label">E-mail</label>
+          <input class="task-input" id="nc-email" type="email" placeholder="contato@empresa.com">
+        </div>
+        <div class="task-field-group">
+          <label class="task-label">Telefone</label>
+          <input class="task-input" id="nc-phone" type="text" placeholder="(11) 9 0000-0000">
+        </div>
+
+      </div>
+
+      <div id="nc-error" style="display:none;font-size:12px;color:#e53e3e;font-weight:600"></div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ══ PAGE FINANCEIRO ══ -->
+<div id="page-financeiro" class="page">
+
+  <div class="toolbar">
+    <button class="btn btn-primary" onclick="openNovo()">
+      <svg class="ico ico-sm" style="stroke:#fff"><use href="#ico-plus"/></svg> Novo lançamento
+    </button>
+    <button class="btn btn-outline" onclick="openSearch()">
+      <svg class="ico ico-sm"><use href="#ico-search"/></svg> Buscar
+    </button>
+    <div class="filter-wrap" style="position:relative">
+      <button class="btn btn-outline" id="finFilterBtn" onclick="toggleFinFilter()">
+        <svg class="ico ico-sm"><use href="#ico-filter"/></svg> Filtro
+        <span class="filter-active-dot" id="finFilterDot" style="display:none"></span>
+      </button>
+      <div id="finFilterDropdown" class="filter-dropdown">
+        <div class="filter-dropdown-title">Status de pagamento</div>
+        <label class="filter-option" id="fin-opt-todos" onclick="setFinFilter('todos',this)">
+          <span class="filter-dot" style="background:#9b9a97"></span> Todos
+        </label>
+        <label class="filter-option" id="fin-opt-aberto" onclick="setFinFilter('aberto',this)">
+          <span class="filter-dot" style="background:#c27c00"></span> Em aberto
+        </label>
+        <label class="filter-option" id="fin-opt-pago" onclick="setFinFilter('pago',this)">
+          <span class="filter-dot" style="background:#1a7a40"></span> Pagos
+        </label>
+        <label class="filter-option" id="fin-opt-atrasado" onclick="setFinFilter('atrasado',this)">
+          <span class="filter-dot" style="background:#b81a1a"></span> Atrasados
+        </label>
+        <button class="filter-clear" onclick="setFinFilter('todos', document.getElementById('fin-opt-todos'))">Limpar filtro</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="fin-layout">
+
+    <!-- COL 1: lançamentos -->
+    <div class="fin-table-wrap">
+      <div class="fin-table-header">
+        <div style="display:flex;align-items:center;gap:8px">
+          <span class="cl-col-title">Lançamentos</span>
+          <span class="cl-count" id="finCount">0</span>
+        </div>
+      </div>
+      <div class="fin-col-header">
+        <span>ID</span>
+        <span>Descrição</span>
+        <span>Cliente</span>
+        <span>Vencimento</span>
+        <span>Serviço</span>
+        <span>Valor</span>
+        <span>Pagamento</span>
+      </div>
+      <div id="finList"></div>
+    </div>
+
+    <!-- COL 2: painel -->
+    <div class="fin-panel">
+
+      <!-- totais -->
+      <div class="fin-card">
+        <div class="fin-card-title">Resumo financeiro</div>
+        <div id="finResumo"></div>
+      </div>
+
+      <!-- switch + previsão -->
+      <div class="fin-card">
+        <div class="fin-switch-row">
+          <div class="fin-switch-info">
+            <div class="fin-switch-label">Lançamentos futuros</div>
+            <div class="fin-switch-sub">Incluir previsão na lista</div>
+          </div>
+          <label class="fin-switch">
+            <input type="checkbox" id="finFutureSwitch" onchange="renderFinanceiro()">
+            <div class="fin-switch-track"></div>
+            <div class="fin-switch-thumb"></div>
+          </label>
+        </div>
+        <div class="fin-card-title">Previsão de faturamento</div>
+        <div id="finPreview"></div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ══ BOTTOM TOOLBAR ══ -->
+<div class="bottom-bar">
+  <div class="bottom-bar-inner">
+    <div class="view-btn active" id="btn-kanban" onclick="setView('kanban')">
+      <svg class="ico ico-md"><use href="#ico-view-kanban"/></svg>
+      <span class="view-label">Demandas com prazo</span>
+    </div>
+    <div class="view-btn" id="btn-recurrent" onclick="setView('recurrent')">
+      <svg class="ico ico-md"><use href="#ico-view-recurrent"/></svg>
+      <span class="view-label">Demandas recorrentes</span>
+    </div>
+  </div>
+</div>
+
+<script>
+
+/* ══ CLIENTES PAGE ══ */
+const clientDB = [
+  {
+    id: 1, name: 'SaaS Corp', initials: 'SC', av: 'av-5',
+    segment: 'Tecnologia', contact: 'contato@saascorp.com.br',
+    phone: '(11) 9 9999-0001', since: 'Jan 2024',
+    city: 'São Paulo, SP',
+    companies: ['SaaS Corp Ltda', 'SaaS Ventures S.A.'],
+    responsible: [{ av: 'av-5', name: 'CA' }],
+    services: ['fee', 'design'],
+    stats: { total: 8, abertas: 3, faturado: 'R$ 28.400' },
+    demands: [
+      { id: 101, title: 'Fee mensal — Abril 2026', status: 'done',    value: 'R$ 4.800,00', pay: 'pago',     service: 'fee' },
+      { id: 102, title: 'Redesign do painel admin', status: 'doing',  value: 'R$ 6.200,00', pay: 'pendente', service: 'design' },
+      { id: 103, title: 'Landing page produto novo', status: 'pending',value: 'R$ 3.500,00', pay: 'pendente', service: 'sites' },
+    ]
+  },
+  {
+    id: 2, name: 'Agência Apex', initials: 'AA', av: 'av-1',
+    segment: 'Marketing', contact: 'apex@agenciaapex.com',
+    phone: '(11) 9 8888-0002', since: 'Mar 2024',
+    city: 'Campinas, SP',
+    companies: ['Agência Apex Comunicação Ltda'],
+    responsible: [{ av: 'av-1', name: 'LA' }],
+    services: ['sites', 'idvisual'],
+    stats: { total: 5, abertas: 2, faturado: 'R$ 18.200' },
+    demands: [
+      { id: 201, title: 'Site institucional v3',       status: 'review',  value: 'R$ 9.000,00', pay: 'pendente', service: 'sites' },
+      { id: 202, title: 'Manual de identidade visual', status: 'done',    value: 'R$ 5.200,00', pay: 'pago',     service: 'idvisual' },
+    ]
+  },
+  {
+    id: 3, name: 'Loja Vertice', initials: 'LV', av: 'av-2',
+    segment: 'E-commerce', contact: 'vertice@lojavertice.com.br',
+    phone: '(21) 9 7777-0003', since: 'Jun 2024',
+    city: 'Rio de Janeiro, RJ',
+    companies: ['Vertice Comércio Online Ltda', 'Vertice Logística S.A.', 'Vertice Pay'],
+    responsible: [{ av: 'av-2', name: 'MF' }, { av: 'av-3', name: 'RS' }],
+    services: ['social', 'design'],
+    stats: { total: 12, abertas: 4, faturado: 'R$ 41.000' },
+    demands: [
+      { id: 301, title: 'Gestão de redes — Maio',       status: 'doing',   value: 'R$ 3.200,00', pay: 'pendente', service: 'social' },
+      { id: 302, title: 'Criação de posts campanha inverno', status: 'pending', value: 'R$ 1.800,00', pay: 'pendente', service: 'design' },
+      { id: 303, title: 'Gestão de redes — Abril',      status: 'done',    value: 'R$ 3.200,00', pay: 'pago',     service: 'social' },
+      { id: 304, title: 'Stories promocionais — Páscoa',status: 'done',    value: 'R$ 1.400,00', pay: 'pago',     service: 'design' },
+    ]
+  },
+  {
+    id: 4, name: 'FinTech Brasil', initials: 'FB', av: 'av-4',
+    segment: 'Finanças', contact: 'ti@fintechbrasil.com',
+    phone: '(11) 9 6666-0004', since: 'Out 2024',
+    city: 'São Paulo, SP',
+    companies: ['FinTech Brasil S.A.', 'FB Pagamentos Ltda'],
+    responsible: [{ av: 'av-4', name: 'BT' }],
+    services: ['social', 'marcas'],
+    stats: { total: 6, abertas: 2, faturado: 'R$ 22.800' },
+    demands: [
+      { id: 401, title: 'Social media — Maio',          status: 'doing',   value: 'R$ 4.200,00', pay: 'pendente', service: 'social' },
+      { id: 402, title: 'Registro de marca',            status: 'review',  value: 'R$ 8.500,00', pay: 'atrasado', service: 'marcas' },
+    ]
+  }
+];
+
+let activeClientId = null;
+
+const statusLabel = { pending:'Não iniciado', doing:'Iniciado', review:'Em revisão', done:'Finalizado' };
+const serviceLabel = { fee:'Fee Mensal', sites:'Sites', social:'Redes Sociais', design:'Design', idvisual:'Identidade Visual', marcas:'Reg. de Marcas' };
+const payLabel     = { pago:'Pago', pendente:'Pendente', atrasado:'Atrasado' };
+
+function initClientesPage() {
+  const list = document.getElementById('clList');
+  if (!list) return;
+  list.innerHTML = clientDB.map((c, i) => `
+    <div class="cl-client-item" id="cl-item-${c.id}" onclick="selectClientPage(${c.id})" style="animation: clPageIn 0.26s cubic-bezier(0.25,0.46,0.45,0.94) ${i*0.06}s both">
+      <div class="cl-client-avatar ${c.av}">${c.initials}</div>
+      <div class="cl-client-info">
+        <div class="cl-client-name">${c.name}</div>
+        <div class="cl-client-meta">${c.segment} · ${c.stats.abertas} abertas</div>
+      </div>
+    </div>
+  `).join('');
+  document.getElementById('clCount').textContent = clientDB.length;
+}
+
+function selectClientPage(id) {
+  activeClientId = id;
+  // highlight
+  document.querySelectorAll('.cl-client-item').forEach(i => i.classList.remove('active'));
+  const item = document.getElementById('cl-item-' + id);
+  if (item) item.classList.add('active');
+
+  const c = clientDB.find(x => x.id === id);
+  if (!c) return;
+
+  // ── col 2 ──
+  const servicesHtml = c.services.map(s =>
+    `<span class="service-tag ${s}">${serviceLabel[s]}</span>`
+  ).join('');
+
+  const respHtml = c.responsible.map(r =>
+    `<div class="cl-responsible-item"><div class="avatar ${r.av}">${r.name}</div></div>`
+  ).join('');
+
+  const detailEl = document.getElementById('clDetailCol');
+  detailEl.classList.remove('cl-col');
+  detailEl.style.background = 'transparent';
+  detailEl.style.border = 'none';
+  detailEl.style.boxShadow = 'none';
+  detailEl.style.borderRadius = '0';
+  detailEl.innerHTML = `
+    <div style="display:flex;flex-direction:column;gap:16px">
+    <div class="cl-detail-wrap cl-col">
+      <div class="cl-detail-header">
+        <div class="cl-detail-header-left">
+          <div class="cl-detail-avatar ${c.av}">${c.initials}</div>
+          <div>
+            <div class="cl-detail-name">${c.name}</div>
+            <div class="cl-detail-since">Cliente desde ${c.since}</div>
+          </div>
+        </div>
+        <button class="btn btn-outline btn-sm" onclick="showToast({type:'sistema',title:'Editar cliente',desc:'Em breve disponível'})">
+          <svg class="ico ico-sm"><use href="#ico-pencil"/></svg> Editar
+        </button>
+      </div>
+      <div class="cl-detail-body">
+
+        <div>
+          <div class="cl-section-label">Resumo financeiro</div>
+          <div class="cl-stats-row">
+            <div class="cl-stat" style="background:#eaecf5">
+              <div class="cl-stat-num" style="color:#3b4fcf">${c.stats.total}</div>
+              <div class="cl-stat-label" style="color:#3b4fcf;opacity:.7">Demandas</div>
+            </div>
+            <div class="cl-stat" style="background:#fdf4e3">
+              <div class="cl-stat-num" style="color:#c27c00">${c.stats.abertas}</div>
+              <div class="cl-stat-label" style="color:#c27c00;opacity:.7">Em aberto</div>
+            </div>
+            <div class="cl-stat" style="background:#e8f5ec">
+              <div class="cl-stat-num" style="font-size:13px;padding-top:4px;color:#1a7a40">${c.stats.faturado}</div>
+              <div class="cl-stat-label" style="color:#1a7a40;opacity:.7">Faturado</div>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="cl-section-label">Contato</div>
+          <div class="cl-info-grid">
+            <div class="cl-info-item">
+              <div class="cl-info-label">E-mail</div>
+              <div class="cl-info-value" style="font-size:12px">${c.contact}</div>
+            </div>
+            <div class="cl-info-item">
+              <div class="cl-info-label">Telefone</div>
+              <div class="cl-info-value">${c.phone}</div>
+            </div>
+            <div class="cl-info-item" style="grid-column:1/-1">
+              <div class="cl-info-label">Cidade</div>
+              <div class="cl-info-value">${c.city}</div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+    <div class="cl-companies-block">
+      <div class="cl-companies-block-header">
+        <span class="cl-col-title">Empresas</span>
+        <button class="btn btn-outline btn-sm" onclick="showToast({type:'sistema',title:'Adicionar empresa',desc:'Em breve disponível'})">
+          <svg class="ico ico-sm"><use href="#ico-plus"/></svg> Adicionar
+        </button>
+      </div>
+      <div class="cl-companies-body">
+        ${c.companies.map(e => `<div class="cl-company-item"><span>${e}</span></div>`).join('')}
+      </div>
+    </div>
+  `;
+
+  // ── col 3 ──
+  const demandsHtml = c.demands.map((d, i) => `
+    <div class="cl-demand-item" style="animation-delay:${i*0.055}s" onclick="openDemandFromCl(${d.id}, ${id})">
+      <div class="cl-demand-title">${d.title}</div>
+      <div class="cl-demand-row"><span class="cl-demand-status ${d.status}">${statusLabel[d.status]}</span></div>
+      <div class="cl-demand-row"><span class="cl-demand-value">${d.value}</span></div>
+      <div class="cl-demand-row"><span class="cl-pay-badge ${d.pay}">${payLabel[d.pay]}</span></div>
+    </div>
+
+  `).join('');
+
+  document.getElementById('clDemandsCol').innerHTML = `
+    <div class="cl-demands-wrap">
+      <div class="cl-demands-header">
+        <span class="cl-col-title">Demandas</span>
+        <span class="cl-count">${c.demands.length}</span>
+      </div>
+      <div class="cl-demands-table-header">
+        <span>Descrição</span>
+        <span>Status</span>
+        <span>Orçamento</span>
+        <span>Pagamento</span>
+      </div>
+      <div class="cl-demand-list">${demandsHtml}</div>
+    </div>
+  `;
+}
+
+function openDemandFromCl(demandId, clientId) {
+  const c = clientDB.find(x => x.id === clientId);
+  const d = c && c.demands.find(x => x.id === demandId);
+  if (!d) return;
+  openDemandModal({
+    title: d.title, client: c.name, service: d.service,
+    status: d.status, due: '2026-06-30',
+    avatars: c.responsible.map(r => r.av + '|' + r.name),
+    desc: d.title, files: [], value: d.value
+  });
+}
+
+
+
+/* ══ CIDADES — API IBGE ══ */
+let cidadesCache = [];
+
+async function loadCidades() {
+  if (cidadesCache.length) return;
+  try {
+    const r = await fetch('https://servicodados.ibge.gov.br/api/v1/localidades/municipios?orderBy=nome');
+    const data = await r.json();
+    const ufMap = {
+      'AC':'AC','AL':'AL','AP':'AP','AM':'AM','BA':'BA','CE':'CE','DF':'DF','ES':'ES',
+      'GO':'GO','MA':'MA','MT':'MT','MS':'MS','MG':'MG','PA':'PA','PB':'PB','PR':'PR',
+      'PE':'PE','PI':'PI','RJ':'RJ','RN':'RN','RS':'RS','RO':'RO','RR':'RR','SC':'SC',
+      'SP':'SP','SE':'SE','TO':'TO'
+    };
+    cidadesCache = data.map(m => m.nome + ', ' + m.microrregiao.mesorregiao.UF.sigla);
+  } catch(e) {
+    cidadesCache = [];
+  }
+}
+
+function filterCidades(val) {
+  const list = document.getElementById('nc-city-list');
+  if (!val || val.length < 2) { list.style.display = 'none'; return; }
+  const q = val.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  const matches = cidadesCache.filter(c =>
+    c.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').includes(q)
+  ).slice(0, 8);
+  if (!matches.length) { list.style.display = 'none'; return; }
+  list.innerHTML = matches.map(c =>
+    `<div onclick="selectCidade('${c}')" style="padding:9px 14px;font-size:13px;font-weight:500;color:#1a1a1a;cursor:pointer;border-radius:8px;margin:2px 4px;transition:background 0.12s ease"
+      onmouseenter="this.style.background='#f4f5f7'" onmouseleave="this.style.background=''">${c}</div>`
+  ).join('');
+  list.style.display = 'block';
+}
+function selectCidade(city) {
+  document.getElementById('nc-city').value = city;
+  hideCidades();
+}
+function hideCidades() {
+  const list = document.getElementById('nc-city-list');
+  if (list) list.style.display = 'none';
+}
+
+function openNewClient() {
+  loadCidades();
+  ['nc-name','nc-segment','nc-city','nc-email','nc-phone'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+  document.getElementById('nc-error').style.display = 'none';
+  document.getElementById('newClientOverlay').classList.add('open');
+}
+function closeNewClient() {
+  document.getElementById('newClientOverlay').classList.remove('open');
+}
+function submitNewClient() {
+  const name = document.getElementById('nc-name').value.trim();
+  const err  = document.getElementById('nc-error');
+  if (!name) {
+    err.textContent = 'O nome do cliente é obrigatório.';
+    err.style.display = 'block';
+    return;
+  }
+  const initials = name.split(' ').slice(0,2).map(w => w[0].toUpperCase()).join('');
+  const avs = ['av-1','av-2','av-3','av-4','av-5'];
+  const av  = avs[clientDB.length % avs.length];
+  const companies = [];
+  const newClient = {
+    id: Date.now(),
+    name,
+    initials,
+    av,
+    segment:  document.getElementById('nc-segment').value.trim() || 'Não informado',
+    contact:  document.getElementById('nc-email').value.trim()   || '—',
+    phone:    document.getElementById('nc-phone').value.trim()   || '—',
+    city:     document.getElementById('nc-city').value.trim()    || '—',
+    since:    new Date().toLocaleDateString('pt-BR',{month:'short',year:'numeric'}),
+    responsible: [],
+    services: [],
+    stats: { total: 0, abertas: 0, faturado: 'R$ 0' },
+    companies: companies.length ? companies : ['—'],
+    demands: []
+  };
+  clientDB.push(newClient);
+  closeNewClient();
+  initClientesPage();
+  showToast({ type: 'nova', title: 'Cliente cadastrado', desc: name + ' foi adicionado à sua base de clientes' });
+}
+
+
+/* ══ FINANCEIRO ══ */
+const lancamentos = [
+  { id:'FAT0001', desc:'Fee mensal — Abril 2026',        client:'SaaS Corp',      service:'fee',      due:'2026-04-30', value:4800,  pay:'pago',     future:false },
+  { id:'FAT0002', desc:'Redesign do painel admin',       client:'SaaS Corp',      service:'design',   due:'2026-05-15', value:6200,  pay:'aberto',   future:false },
+  { id:'FAT0003', desc:'Landing page produto novo',      client:'SaaS Corp',      service:'sites',    due:'2026-06-10', value:3500,  pay:'aberto',   future:true  },
+  { id:'FAT0004', desc:'Site institucional v3',          client:'Agência Apex',   service:'sites',    due:'2026-05-20', value:9000,  pay:'aberto',   future:false },
+  { id:'FAT0005', desc:'Manual de identidade visual',    client:'Agência Apex',   service:'idvisual', due:'2026-03-31', value:5200,  pay:'pago',     future:false },
+  { id:'FAT0006', desc:'Gestão de redes — Abril',        client:'Loja Vertice',   service:'social',   due:'2026-04-30', value:3200,  pay:'pago',     future:false },
+  { id:'FAT0007', desc:'Gestão de redes — Maio',         client:'Loja Vertice',   service:'social',   due:'2026-05-31', value:3200,  pay:'aberto',   future:false },
+  { id:'FAT0008', desc:'Criação posts campanha inverno', client:'Loja Vertice',   service:'design',   due:'2026-06-15', value:1800,  pay:'aberto',   future:true  },
+  { id:'FAT0009', desc:'Stories promocionais — Páscoa',  client:'Loja Vertice',   service:'design',   due:'2026-04-10', value:1400,  pay:'pago',     future:false },
+  { id:'FAT0010', desc:'Social media — Maio',            client:'FinTech Brasil', service:'social',   due:'2026-05-31', value:4200,  pay:'aberto',   future:false },
+  { id:'FAT0011', desc:'Registro de marca',              client:'FinTech Brasil', service:'marcas',   due:'2026-04-20', value:8500,  pay:'atrasado', future:false },
+  { id:'FAT0012', desc:'Fee mensal — Maio 2026',         client:'SaaS Corp',      service:'fee',      due:'2026-05-31', value:4800,  pay:'aberto',   future:false },
+  { id:'FAT0013', desc:'Social media — Junho',           client:'FinTech Brasil', service:'social',   due:'2026-06-30', value:4200,  pay:'aberto',   future:true  },
+  { id:'FAT0014', desc:'Gestão de redes — Junho',        client:'Loja Vertice',   service:'social',   due:'2026-06-30', value:3200,  pay:'aberto',   future:true  },
+];
+
+const svcLabel = { fee:'Fee Mensal', sites:'Sites', social:'Redes Sociais', design:'Design', idvisual:'Id. Visual', marcas:'Reg. Marcas' };
+let finFilter = 'todos';
+
+function fmtMoney(v) { return 'R$ ' + v.toLocaleString('pt-BR',{minimumFractionDigits:2}); }
+function fmtDate(iso) {
+  const d = new Date(iso + 'T12:00:00');
+  return d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',year:'2-digit'});
+}
+function dueCls(iso, pay) {
+  if (pay === 'pago') return 'ok';
+  const diff = Math.round((new Date(iso) - new Date()) / 86400000);
+  if (diff < 0) return 'overdue';
+  if (diff === 0) return 'today';
+  return 'ok';
+}
+
+function toggleFinFilter() {
+  document.getElementById('finFilterDropdown').classList.toggle('open');
+}
+document.addEventListener('click', function(e) {
+  const btn = document.getElementById('finFilterBtn');
+  const dd  = document.getElementById('finFilterDropdown');
+  if (dd && btn && !btn.contains(e.target) && !dd.contains(e.target)) {
+    dd.classList.remove('open');
+  }
+});
+function setFinFilter(f, el) {
+  finFilter = f;
+  document.querySelectorAll('#finFilterDropdown .filter-option').forEach(o => o.classList.remove('checked'));
+  if (el && el.classList.contains('filter-option')) el.classList.add('checked');
+  const dot = document.getElementById('finFilterDot');
+  if (dot) dot.style.display = f !== 'todos' ? 'inline-block' : 'none';
+  document.getElementById('finFilterDropdown').classList.remove('open');
+  renderFinanceiro();
+}
+
+function renderFinanceiro() {
+  const showFuture = document.getElementById('finFutureSwitch')?.checked;
+  let rows = lancamentos.filter(l => !l.future || showFuture);
+  if (finFilter !== 'todos') rows = rows.filter(l => l.pay === finFilter);
+
+  // sort: atrasado first, then by due date
+  rows.sort((a,b) => {
+    const order = { atrasado:0, aberto:1, pago:2 };
+    if (order[a.pay] !== order[b.pay]) return order[a.pay] - order[b.pay];
+    return new Date(a.due) - new Date(b.due);
+  });
+
+  document.getElementById('finCount').textContent = rows.length;
+
+  document.getElementById('finList').innerHTML = rows.map((l, i) => `
+    <div class="fin-row" style="animation-delay:${i*0.04}s" onclick="showToast({type:'sistema',title:'${l.id}',desc:'${l.desc}'})">
+      <div class="fin-id">${l.id}</div>
+      <div class="fin-desc">${l.desc}${l.future ? ' <span style="font-size:10px;background:#eaecf5;color:#3b4fcf;padding:1px 6px;border-radius:20px;font-weight:700;vertical-align:middle">Futuro</span>' : ''}</div>
+      <div class="fin-client">${l.client}</div>
+      <div class="fin-due ${dueCls(l.due, l.pay)}">${fmtDate(l.due)}</div>
+      <div><span class="service-tag ${l.service}" style="font-size:10px;padding:2px 7px">${svcLabel[l.service]}</span></div>
+      <div class="fin-value">${fmtMoney(l.value)}</div>
+      <div><span class="fin-pay-badge ${l.pay}">${l.pay === 'pago' ? 'Pago' : l.pay === 'aberto' ? 'Em aberto' : 'Atrasado'}</span></div>
+    </div>
+  `).join('');
+
+  // resumo
+  const all = lancamentos.filter(l => !l.future || showFuture);
+  const total   = all.reduce((s,l) => s + l.value, 0);
+  const pago    = all.filter(l=>l.pay==='pago').reduce((s,l)=>s+l.value,0);
+  const aberto  = all.filter(l=>l.pay==='aberto').reduce((s,l)=>s+l.value,0);
+  const atrasado= all.filter(l=>l.pay==='atrasado').reduce((s,l)=>s+l.value,0);
+
+  document.getElementById('finResumo').innerHTML = `
+    <div class="fin-stat-row total">
+      <span class="fin-stat-label">Total</span>
+      <span class="fin-stat-value">${fmtMoney(total)}</span>
+    </div>
+    <div class="fin-stat-row pago">
+      <span class="fin-stat-label">Recebido</span>
+      <span class="fin-stat-value">${fmtMoney(pago)}</span>
+    </div>
+    <div class="fin-stat-row aberto">
+      <span class="fin-stat-label">Em aberto</span>
+      <span class="fin-stat-value">${fmtMoney(aberto)}</span>
+    </div>
+    <div class="fin-stat-row atras">
+      <span class="fin-stat-label">Atrasado</span>
+      <span class="fin-stat-value">${fmtMoney(atrasado)}</span>
+    </div>
+  `;
+  document.getElementById('finResumo').lastElementChild && (document.getElementById('finResumo').lastElementChild.style.marginBottom = '0');
+
+  // previsão por mês (próximos 4 meses)
+  const monthTotals = {};
+  lancamentos.forEach(l => {
+    const m = l.due.slice(0,7);
+    monthTotals[m] = (monthTotals[m]||0) + l.value;
+  });
+  const months = Object.keys(monthTotals).sort().slice(-5);
+  const monthNames = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+  document.getElementById('finPreview').innerHTML = months.map(m => {
+    const [y,mo] = m.split('-');
+    const label = monthNames[parseInt(mo)-1] + ' ' + y.slice(2);
+    const val = monthTotals[m];
+    const isPast = m < new Date().toISOString().slice(0,7);
+    return `
+      <div class="fin-preview-row">
+        <span class="fin-preview-month">${label}</span>
+        <div style="display:flex;align-items:center;gap:8px">
+          ${!isPast ? '<span class="fin-preview-badge">Previsto</span>' : ''}
+          <span class="fin-preview-val">${fmtMoney(val)}</span>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function initFinanceiroPage() { renderFinanceiro(); }
+
+function toggleAdminMenu(e) {
+  e.stopPropagation();
+  const dd = document.getElementById('adminDropdown');
+  dd.classList.toggle('open');
+}
+document.addEventListener('click', function(e) {
+  const wrap = document.getElementById('adminWrap');
+  if (wrap && !wrap.contains(e.target)) {
+    document.getElementById('adminDropdown').classList.remove('open');
+  }
+});
+
+function setNav(el) {
+  document.querySelectorAll('.nav-left .nav-item').forEach(n => n.classList.remove('active'));
+  el.classList.add('active');
+
+  const label = el.querySelector('.nav-label').textContent.trim();
+  const demandas = document.querySelector('.page:not(#page-clientes)');
+  const clientes = document.getElementById('page-clientes');
+  const bottomBar = document.querySelector('.bottom-bar');
+
+  const financeiro = document.getElementById('page-financeiro');
+
+  // hide all secondary pages
+  [clientes, financeiro].forEach(p => { if(p && p !== null) { p.style.display='none'; p.style.opacity=''; p.style.transform=''; } });
+
+  function showPage(page, initFn) {
+    if (!page) return;
+    page.style.display = 'block';
+    page.style.opacity = '0';
+    page.style.transform = 'translateY(14px)';
+    page.style.transition = 'none';
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      page.style.transition = 'opacity 0.3s ease, transform 0.3s cubic-bezier(0.25,0.46,0.45,0.94)';
+      page.style.opacity = '1';
+      page.style.transform = 'translateY(0)';
+    }));
+    if (initFn) initFn();
+  }
+
+  if (label === 'Financeiro') {
+    if (demandas) demandas.style.display = 'none';
+    bottomBar.style.display = 'none';
+    showPage(financeiro, initFinanceiroPage);
+    return;
+  }
+
+  if (label === 'Clientes') {
+    if (demandas) demandas.style.display = 'none';
+    bottomBar.style.display = 'none';
+    showPage(clientes, initClientesPage);
+  } else {
+    if (demandas) {
+      demandas.style.opacity = '0';
+      demandas.style.transform = 'translateY(10px)';
+      demandas.style.display = '';
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        demandas.style.transition = 'opacity 0.28s ease, transform 0.28s cubic-bezier(0.25,0.46,0.45,0.94)';
+        demandas.style.opacity = '1';
+        demandas.style.transform = 'translateY(0)';
+        setTimeout(() => { demandas.style.transition = ''; demandas.style.opacity = ''; demandas.style.transform = ''; }, 300);
+      }));
+    }
+    bottomBar.style.display = '';
+  }
+}
+
+function setView(view) {
+  document.getElementById('btn-kanban').classList.toggle('active',    view === 'kanban');
+  document.getElementById('btn-recurrent').classList.toggle('active', view === 'recurrent');
+
+  const kanban    = document.getElementById('view-kanban');
+  const recurrent = document.getElementById('view-recurrent');
+  const incoming  = view === 'kanban' ? kanban : recurrent;
+  const outgoing  = view === 'kanban' ? recurrent : kanban;
+
+  // fade out current
+  outgoing.style.transition = 'opacity 0.16s ease, transform 0.16s ease';
+  outgoing.style.opacity    = '0';
+  outgoing.style.transform  = 'translateY(-6px)';
+
+  setTimeout(() => {
+    outgoing.style.display   = 'none';
+    outgoing.style.transition = '';
+    outgoing.style.opacity    = '';
+    outgoing.style.transform  = '';
+
+    incoming.style.display   = '';
+    incoming.style.opacity   = '0';
+    incoming.style.transform = 'translateY(8px)';
+    incoming.style.transition = 'opacity 0.24s ease, transform 0.24s cubic-bezier(0.25,0.46,0.45,0.94)';
+
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      incoming.style.opacity   = '1';
+      incoming.style.transform = 'translateY(0)';
+    }));
+
+    setTimeout(() => {
+      incoming.style.transition = '';
+      incoming.style.opacity    = '';
+      incoming.style.transform  = '';
+    }, 260);
+  }, 160);
+}
+
+function doLogin() {
+  const email    = document.getElementById('loginEmail').value.trim();
+  const password = document.getElementById('loginPassword').value.trim();
+  if (email === 'admin@admin.com' && password === 'admin123') {
+    document.getElementById('loginOverlay').style.display = 'none';
+    fireInitialToasts();
+  } else {
+    document.getElementById('loginError').style.display = 'block';
+  }
+}
+
+// ── Modais ──
+function openNovo()       { document.getElementById('novoOverlay').classList.add('open'); }
+function closeNovoModal() { document.getElementById('novoOverlay').classList.remove('open'); }
+function openSearch() {
+  document.getElementById('searchOverlay').classList.add('open');
+  setTimeout(() => document.getElementById('searchInput').focus(), 100);
+}
+function closeSearchModal() {
+  document.getElementById('searchOverlay').classList.remove('open');
+  document.getElementById('searchInput').value = '';
+  doSearch('');
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter') doLogin();
+  if (e.key === 'Escape') { closeNovoModal(); closeSearchModal(); }
+  if ((e.metaKey || e.ctrlKey) && e.key === 'k') { e.preventDefault(); openSearch(); }
+});
+
+// ── Busca ──
+const allItems = [
+  { title: 'Redesign da página inicial do site', sub: 'Demanda · Agência Nova Era' },
+  { title: 'Criação de layout para e-commerce',  sub: 'Demanda · Loja Vertice' },
+  { title: 'Integração API de pagamentos Pix',   sub: 'Demanda · FinTech Brasil' },
+  { title: 'Dashboard painel de controle admin', sub: 'Demanda · SaaS Corp' },
+  { title: 'Protótipo do app mobile v2',         sub: 'Demanda · StartupX' },
+  { title: 'Deploy ambiente de produção AWS',    sub: 'Demanda · CloudBase' },
+  { title: 'Agência Nova Era', sub: 'Cliente' },
+  { title: 'Loja Vertice',     sub: 'Cliente' },
+  { title: 'FinTech Brasil',   sub: 'Cliente' },
+  { title: 'SaaS Corp',        sub: 'Cliente' },
+  { title: 'StartupX',         sub: 'Cliente' },
+  { title: 'CloudBase',        sub: 'Cliente' },
+];
+function renderItem(item, idx) {
+  const icon = item.sub.startsWith('Cliente') ? '#ico-user' : '#ico-kanban';
+  return `<div class="search-result-item${idx === 0 ? ' active' : ''}" onmouseenter="setActive(this)">
+    <div class="search-result-icon"><svg class="ico ico-sm"><use href="${icon}"/></svg></div>
+    <div><div class="search-result-title">${item.title}</div><div class="search-result-sub">${item.sub}</div></div>
+  </div>`;
+}
+function setActive(el) {
+  document.querySelectorAll('#searchResults .search-result-item').forEach(i => i.classList.remove('active'));
+  el.classList.add('active');
+}
+function doSearch(q) {
+  const box = document.getElementById('searchResults');
+  if (!q.trim()) {
+    box.innerHTML = `<div class="search-section-title">Sugestões</div>${allItems.slice(0,3).map(renderItem).join('')}`;
+    return;
+  }
+  const filtered = allItems.filter(i => i.title.toLowerCase().includes(q.toLowerCase()) || i.sub.toLowerCase().includes(q.toLowerCase()));
+  box.innerHTML = filtered.length
+    ? `<div class="search-section-title">Resultados</div>${filtered.map(renderItem).join('')}`
+    : `<div class="search-empty"><svg class="ico" style="width:28px;height:28px;display:block;margin:0 auto 8px"><use href="#ico-sad"/></svg>Nenhum resultado encontrado</div>`;
+}
+
+// ── Prazos ──
+function formatDate(d) { return d.toLocaleDateString('pt-BR', { day:'2-digit', month:'2-digit' }); }
+document.querySelectorAll('.date-label').forEach(el => {
+  const due = el.dataset.due;
+  const today = new Date(); today.setHours(0,0,0,0);
+  const dueDate = due === 'today' ? new Date(today) : new Date(due);
+  dueDate.setHours(0,0,0,0);
+  const diff = Math.round((dueDate - today) / 86400000);
+  let label, cls;
+  if      (diff < 0)  { label = 'Vencido';          cls = 'date-overdue'; }
+  else if (diff === 0){ label = 'Hoje';              cls = 'date-today'; }
+  else if (diff === 1){ label = 'Amanhã';            cls = 'date-soon'; }
+  else if (diff <= 7) { label = `Daqui ${diff} dias`; cls = 'date-soon'; }
+  else                { label = formatDate(dueDate); cls = 'date-normal'; }
+  el.classList.add(cls);
+  el.appendChild(document.createTextNode(' ' + label));
+});
+
+// ── Feriados ──
+const FIXED = {
+  '01/01':'Confraternização Universal','21/04':'Tiradentes','01/05':'Dia do Trabalhador',
+  '07/09':'Independência do Brasil','12/10':'Nossa Senhora Aparecida',
+  '02/11':'Finados','15/11':'Proclamação da República','25/12':'Natal',
+};
+function easter(y) {
+  const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25);
+  const g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4;
+  const l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451);
+  const mo=Math.floor((h+l-7*m+114)/31),da=((h+l-7*m+114)%31)+1;
+  return new Date(y,mo-1,da);
+}
+function nthSunday(y,mo,n) {
+  let d=new Date(y,mo,1),c=0;
+  while(c<n){if(d.getDay()===0)c++;if(c<n)d.setDate(d.getDate()+1);}
+  return d;
+}
+function getMobile(y) {
+  const e=easter(y),add=(d,n)=>{const r=new Date(d);r.setDate(r.getDate()+n);return r;};
+  const fmt=d=>`${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}`;
+  return {
+    [fmt(add(e,-48))]:'Carnaval (2ª-feira)',
+    [fmt(add(e,-47))]:'Carnaval (terça-feira)',
+    [fmt(add(e,-2))]: 'Sexta-feira Santa',
+    [fmt(e)]:          'Páscoa',
+    [fmt(add(e,60))]:  'Corpus Christi',
+    [fmt(nthSunday(y,4,2))]: 'Dia das Mães',
+    [fmt(nthSunday(y,7,2))]: 'Dia dos Pais',
+  };
+}
+
+// ── Calendário ──
+const MONTHS = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+const DOWS   = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+let curYear  = new Date().getFullYear();
+let curMonth = new Date().getMonth();
+
+function buildCalendar(y, m) {
+  const today  = new Date(); today.setHours(0,0,0,0);
+  const events = { ...FIXED, ...getMobile(y) };
+  document.getElementById('calMonthLabel').textContent = `${MONTHS[m]} ${y}`;
+  const grid = document.getElementById('calGrid');
+  grid.innerHTML = '';
+  ['D','S','T','Q','Q','S','S'].forEach(d => {
+    const el = document.createElement('div');
+    el.className = 'cal-dow'; el.textContent = d; grid.appendChild(el);
+  });
+  const firstDay    = new Date(y, m, 1).getDay();
+  const daysInMonth = new Date(y, m+1, 0).getDate();
+  const prevDays    = new Date(y, m, 0).getDate();
+  for (let i = firstDay-1; i >= 0; i--) {
+    const el = document.createElement('div');
+    el.className = 'cal-day other'; el.textContent = prevDays-i; grid.appendChild(el);
+  }
+  const evDays = [];
+  for (let d = 1; d <= daysInMonth; d++) {
+    const date = new Date(y, m, d);
+    const key  = `${String(d).padStart(2,'0')}/${String(m+1).padStart(2,'0')}`;
+    const isToday = date.getTime() === today.getTime();
+    const holiday = events[key];
+    let cls = 'cal-day';
+    if (isToday)  cls += ' today';
+    if (holiday)  cls += ' has-event';
+    const el = document.createElement('div');
+    el.className = cls; el.textContent = d;
+    if (holiday) { const dot = document.createElement('span'); dot.className = 'cal-dot'; el.appendChild(dot); evDays.push({ day: d, name: holiday, date }); }
+    grid.appendChild(el);
+  }
+  const total = firstDay + daysInMonth;
+  const rem   = total % 7 === 0 ? 0 : 7 - (total % 7);
+  for (let d = 1; d <= rem; d++) {
+    const el = document.createElement('div');
+    el.className = 'cal-day other'; el.textContent = d; grid.appendChild(el);
+  }
+  const list = document.getElementById('eventsList');
+  list.innerHTML = '';
+  if (!evDays.length) {
+    list.innerHTML = '<div style="color:rgba(255,255,255,0.35);font-size:12px;padding:8px 0;">Nenhum feriado este mês.</div>';
+    return;
+  }
+  evDays.sort((a,b)=>a.day-b.day).forEach(ev => {
+    const isPast  = ev.date < today;
+    const isNow   = ev.date.getTime() === today.getTime();
+    const badgeCls   = isNow ? 'ev-pending' : isPast ? 'ev-completed' : 'ev-upcoming';
+    const badgeLabel = isNow ? 'Hoje' : isPast ? 'Passou' : 'Feriado';
+    list.innerHTML += `<div class="event-item">
+      <div class="event-day-col">
+        <div class="event-day-num">${String(ev.day).padStart(2,'0')}</div>
+        <div class="event-day-name">${DOWS[ev.date.getDay()].toUpperCase()}</div>
+      </div>
+      <div class="event-divider"></div>
+      <div class="event-info">
+        <div class="event-name">${ev.name}</div>
+        <div class="event-meta">
+          <span class="ev-badge ${badgeCls}">${badgeLabel}</span>
+          <span class="event-detail"><svg class="ico ico-sm" style="stroke:rgba(255,255,255,0.35)"><use href="#ico-calendar"/></svg> Dia inteiro</span>
+        </div>
+      </div>
+    </div>`;
+  });
+}
+
+function changeMonth(dir) {
+  curMonth += dir;
+  if (curMonth > 11) { curMonth = 0;  curYear++; }
+  if (curMonth < 0)  { curMonth = 11; curYear--; }
+  buildCalendar(curYear, curMonth);
+}
+
+buildCalendar(curYear, curMonth);
+</script>
+<!-- ══ MODAL TAREFA ══ -->
+<div class="novo-overlay" id="taskOverlay" onclick="if(event.target===this)closeTaskModal()">
+  <div class="task-modal-wrap">
+    <div class="task-modal-header">
+      <span class="novo-title">Nova Tarefa</span>
+      <div style="display:flex;align-items:center;gap:10px">
+        <button class="btn btn-primary btn-sm" onclick="saveTask()">
+          <svg class="ico ico-sm" style="stroke:#fff"><use href="#ico-plus"/></svg> Salvar tarefa
+        </button>
+        <button class="novo-close" onclick="closeTaskModal()"><svg class="ico ico-md"><use href="#ico-x"/></svg></button>
+      </div>
+    </div>
+    <div class="task-modal-body">
+      <!-- COL 1: campos -->
+      <div class="task-modal-col">
+        <div class="task-field-group">
+          <label class="task-label">Descrição</label>
+          <textarea class="task-input task-textarea" id="taskDesc" placeholder="Ex: Criar relatório mensal de performance..." rows="5" oninput="autoResize(this)" onpaste="handleDescPaste(event,'taskDescImgs')"></textarea>
+          <div class="desc-img-list" id="taskDescImgs"></div>
+        </div>
+        <div class="task-field-group">
+          <label class="task-label">Prazo</label>
+          <button class="task-input task-status-btn" id="dateBtn" onclick="toggleDateDrop(event)" type="button">
+            <svg class="ico ico-sm" style="color:#9b9a97;flex-shrink:0"><use href="#ico-calendar"/></svg>
+            <span id="dateBtnLabel" style="flex:1;text-align:left;margin-left:8px;color:rgba(26,26,26,0.35)">Selecione a data</span>
+            <svg class="ico ico-sm" style="color:#9b9a97;flex-shrink:0"><use href="#ico-chevron-down"/></svg>
+          </button>
+        </div>
+        <div class="task-field-group">
+          <label class="task-label">Status</label>
+          <button class="task-input task-status-btn" id="statusBtn" onclick="toggleStatusDrop(event)" type="button">
+            <svg class="ico ico-sm" style="color:#9b9a97;flex-shrink:0"><use href="#ico-dots"/></svg>
+            <span id="statusBtnLabel" style="flex:1;text-align:left;margin-left:8px;color:rgba(26,26,26,0.35)">Selecione o status</span>
+            <svg class="ico ico-sm" style="color:#9b9a97;flex-shrink:0"><use href="#ico-chevron-down"/></svg>
+          </button>
+        </div>
+      </div>
+      <!-- COL 2: upload -->
+      <div class="task-modal-col">
+        <div class="task-field-group" style="flex:1;display:flex;flex-direction:column">
+          <label class="task-label">Anexos</label>
+          <div class="up-drop" id="upDrop" style="min-height:120px;justify-content:center">
+            <input type="file" id="upInput" multiple style="position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%">
+            <div class="up-drop-icon">
+              <svg class="ico ico-md" style="color:#9b9a97"><use href="#ico-plus"/></svg>
+            </div>
+            <span class="up-drop-title">Solte arquivos aqui ou clique</span>
+            <span class="up-drop-sub">Máximo 1 GB por arquivo</span>
+          </div>
+          <div class="task-file-list" id="upFileList"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ UPLOAD DELETE CONFIRM ══ -->
+<div class="up-confirm-overlay" id="upConfirmOverlay" style="display:none">
+  <div class="up-confirm-modal">
+    <div class="up-confirm-icon">
+      <svg class="ico ico-md" style="color:#b81a1a"><use href="#ico-x"/></svg>
+    </div>
+    <div>
+      <div class="up-confirm-title">Excluir arquivo?</div>
+      <div class="up-confirm-desc">Esta ação não pode ser desfeita. O arquivo será removido permanentemente.</div>
+    </div>
+    <div class="up-confirm-fname" id="upConfirmName"></div>
+    <div class="up-confirm-actions">
+      <button class="up-confirm-cancel" onclick="upCancelDelete()">Cancelar</button>
+      <button class="up-confirm-delete" onclick="upConfirmDelete()">Excluir</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MODAL DEMANDA ══ -->
+<div class="novo-overlay" id="demandOverlay" onclick="if(event.target===this)closeDemandModal()">
+  <div class="demand-modal-wrap">
+
+    <!-- HEADER -->
+    <div class="demand-modal-header">
+      <div style="display:flex;align-items:center;gap:12px;min-width:0">
+        <div id="dm-service-dot" class="demand-service-dot"></div>
+        <div style="min-width:0">
+          <div id="dm-title" class="demand-modal-title"></div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;flex-shrink:0">
+        <div id="dm-status-wrap" class="demand-status-select-wrap">
+          <button class="demand-status-btn" id="dmStatusBtn" onclick="toggleDmStatus(event)">
+            <span id="dmStatusDot" class="demand-status-dot"></span>
+            <span id="dmStatusLabel"></span>
+            <svg class="ico ico-sm" style="color:#9b9a97;margin-left:4px"><use href="#ico-chevron-down"/></svg>
+          </button>
+        </div>
+        <div style="width:1px;height:20px;background:#e8e7e3;flex-shrink:0"></div>
+        <button class="dm-action-btn" title="Gerar fatura" onclick="showToast({type:'fatura',title:'Fatura gerada',desc:'Fatura criada para '+document.getElementById('dm-title').textContent})">
+          <svg class="ico ico-sm"><use href="#ico-receipt"/></svg>
+        </button>
+        <button class="dm-action-btn" title="Compartilhar demanda" onclick="showToast({type:'sistema',title:'Link copiado',desc:'Link da demanda copiado para a área de transferência'})">
+          <svg class="ico ico-sm"><use href="#ico-share"/></svg>
+        </button>
+        <button class="dm-action-btn" title="Editar demanda" onclick="showToast({type:'sistema',title:'Editar demanda',desc:'Em breve disponível'})">
+          <svg class="ico ico-sm"><use href="#ico-pencil"/></svg>
+        </button>
+        <button class="dm-action-btn dm-action-btn-danger" title="Excluir demanda" onclick="showToast({type:'prazo',title:'Demanda excluída',desc:document.getElementById('dm-title').textContent+' foi removida'})">
+          <svg class="ico ico-sm"><use href="#ico-trash"/></svg>
+        </button>
+        <div style="width:1px;height:20px;background:#e8e7e3;flex-shrink:0"></div>
+        <button class="novo-close" onclick="closeDemandModal()"><svg class="ico ico-md"><use href="#ico-x"/></svg></button>
+      </div>
+    </div>
+
+    <!-- BODY 3 COLUNAS -->
+    <div class="demand-modal-body">
+
+      <!-- COL 1: INFO + UPLOAD -->
+      <div class="demand-col demand-col-info">
+        <div class="dm-section-title">Informações</div>
+
+        <div class="dm-info-row">
+          <span class="dm-info-label">Cliente</span>
+          <span id="dm-info-client" class="dm-info-value"></span>
+        </div>
+        <div class="dm-info-row">
+          <span class="dm-info-label">Serviço</span>
+          <span id="dm-info-service" class="dm-info-value"></span>
+        </div>
+        <div class="dm-info-row">
+          <span class="dm-info-label">Prazo</span>
+          <span id="dm-info-due" class="dm-info-value"></span>
+        </div>
+        <div class="dm-info-row">
+          <span class="dm-info-label">Responsáveis</span>
+          <div id="dm-info-avatars" class="card-avatars" style="margin-top:2px"></div>
+        </div>
+        <div class="dm-info-row" id="dm-value-row">
+          <span class="dm-info-label">Valor da demanda</span>
+          <span id="dm-info-value" class="dm-info-value dm-value-restricted"></span>
+        </div>
+
+        <div class="dm-divider"></div>
+
+        <div class="dm-section-title">Descrição</div>
+        <div id="dm-desc" class="dm-desc-text"></div>
+
+        <div class="dm-divider"></div>
+
+        <div class="dm-section-title">Anexar arquivos</div>
+        <div class="up-drop" id="dmUpDrop">
+          <input type="file" id="dmUpInput" multiple style="position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%">
+          <div class="up-drop-icon"><svg class="ico ico-md" style="color:#9b9a97"><use href="#ico-plus"/></svg></div>
+          <span class="up-drop-title">Solte arquivos aqui ou clique</span>
+          <span class="up-drop-sub">Máximo 1 GB por arquivo</span>
+        </div>
+        <div id="dmUpFileList" class="task-file-list"></div>
+      </div>
+
+      <!-- COL 2: PREVIEW DE ARQUIVOS -->
+      <div class="demand-col demand-col-files">
+        <div class="dm-section-title">Arquivos da demanda</div>
+        <div id="dmFilePreview" class="dm-file-preview-list">
+          <div class="dm-files-empty">
+            <svg class="ico" style="width:28px;height:28px;color:#c0bfbd"><use href="#ico-plus"/></svg>
+            <span>Nenhum arquivo ainda</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- COL 3: CHAT -->
+      <div class="demand-col demand-col-chat">
+        <div class="dm-section-title" style="margin-bottom:8px">Chat da demanda</div>
+
+        <!-- mensagens -->
+        <div class="dm-chat-messages" id="dmChatMessages"></div>
+
+        <!-- input -->
+        <div class="dm-chat-input-wrap">
+          <input class="dm-chat-input" id="dmChatInput" placeholder="Escreva uma mensagem..." onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();dmSendMsg()}">
+          <button class="dm-chat-send" onclick="dmSendMsg()">
+            <svg class="ico ico-sm" style="stroke:#fff"><use href="#ico-arrow-right"/></svg>
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- STATUS DROPDOWN DEMANDA -->
+<div id="dmStatusDropdown" style="display:none;position:fixed;z-index:10000;background:#fff;border:1.5px solid #e8e7e3;border-radius:14px;padding:6px;box-shadow:0 8px 24px rgba(0,0,0,0.12);min-width:180px">
+  <div class="filter-option" onclick="setDmStatus('pending')"><span class="filter-dot" style="background:#9b9a97"></span> Não iniciado</div>
+  <div class="filter-option" onclick="setDmStatus('doing')"><span class="filter-dot" style="background:#3b4fcf"></span> Iniciado</div>
+  <div class="filter-option" onclick="setDmStatus('review')"><span class="filter-dot" style="background:#c27c00"></span> Em revisão</div>
+  <div class="filter-option" onclick="setDmStatus('done')"><span class="filter-dot" style="background:#1a7a40"></span> Finalizado</div>
+</div>
+
+<!-- ══ DATE PICKER FLUTUANTE ══ -->
+<div id="datePicker" style="display:none;position:fixed;z-index:10000;background:#fff;border:1.5px solid #e8e7e3;border-radius:16px;padding:14px;box-shadow:0 8px 24px rgba(0,0,0,0.12)">
+  <div id="dpHeader" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+    <button onclick="dpPrevMonth()" style="background:none;border:none;cursor:pointer;padding:4px 8px;border-radius:8px;font-size:16px;color:#1a1a1a" onmouseover="this.style.background='#f4f5f7'" onmouseout="this.style.background='none'">‹</button>
+    <span id="dpMonthLabel" style="font-size:13px;font-weight:700;color:#1a1a1a"></span>
+    <button onclick="dpNextMonth()" style="background:none;border:none;cursor:pointer;padding:4px 8px;border-radius:8px;font-size:16px;color:#1a1a1a" onmouseover="this.style.background='#f4f5f7'" onmouseout="this.style.background='none'">›</button>
+  </div>
+  <div id="dpGrid" style="display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center"></div>
+</div>
+
+<!-- ══ STATUS DROPDOWN FLUTUANTE ══ -->
+<div id="statusDropdown" style="display:none;position:fixed;z-index:10000;background:#fff;border:1.5px solid #e8e7e3;border-radius:14px;padding:6px;box-shadow:0 8px 24px rgba(0,0,0,0.12);min-width:200px">
+  <div class="filter-option" onclick="setStatus('pending','A fazer','#9b9a97')"><span class="filter-dot" style="background:#9b9a97"></span> A fazer</div>
+  <div class="filter-option" onclick="setStatus('doing','Em andamento','#3b4fcf')"><span class="filter-dot" style="background:#3b4fcf"></span> Em andamento</div>
+  <div class="filter-option" onclick="setStatus('done','Concluída','#1a7a40')"><span class="filter-dot" style="background:#1a7a40"></span> Concluída</div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+// ── TOAST SYSTEM ──
+const TOAST_DURATION = 5000;
+
+const TOAST_TYPES = {
+  prazo:   { icon: '#ico-clock',   label: 'Prazo' },
+  chat:    { icon: '#ico-chat',    label: 'Chat' },
+  kanban:  { icon: '#ico-kanban',  label: 'Kanban' },
+  nova:    { icon: '#ico-plus',    label: 'Nova demanda' },
+  mencao:  { icon: '#ico-at',      label: 'Menção' },
+  sistema: { icon: '#ico-cog',     label: 'Sistema' },
+  fatura:  { icon: '#ico-receipt', label: 'Fatura' },
+  demanda: { icon: '#ico-building',label: 'Demanda' },
+};
+
+const DEMO_NOTIFS = [
+  { type: 'prazo',   title: 'Prazo vencendo hoje!',             desc: 'Protótipo do app mobile v2 — StartupX' },
+  { type: 'chat',    title: 'Nova mensagem no chat',            desc: 'MF comentou em: Integração API de pagamentos Pix' },
+  { type: 'kanban',  title: 'Demanda movida para Em revisão',   desc: 'Redesign da página inicial do site — Agência Nova Era' },
+  { type: 'nova',    title: 'Nova demanda criada',              desc: 'Design de identidade visual — Loja Vertice' },
+  { type: 'mencao',  title: 'Você foi mencionado',              desc: 'LA te mencionou em: Dashboard painel admin' },
+  { type: 'sistema', title: 'Sistema atualizado',               desc: 'Workspace v1.2.0 disponível — sem ação necessária' },
+  { type: 'fatura',  title: 'Fatura gerada',                    desc: 'Fatura #0042 para SaaS Corp — R$ 4.800,00' },
+  { type: 'demanda', title: 'Demanda atualizada',               desc: 'Deploy ambiente de produção AWS — CloudBase' },
+  { type: 'prazo',   title: 'Prazo vencido!',                   desc: 'Criação de layout e-commerce — Loja Vertice' },
+  { type: 'chat',    title: '3 novas mensagens',                desc: 'RS, BT e CA comentaram em tarefas suas' },
+];
+
+let demoIndex = 0;
+
+function showToast({ type, title, desc }) {
+  const container = document.getElementById('toastContainer');
+  const cfg = TOAST_TYPES[type] || TOAST_TYPES.sistema;
+
+  const toast = document.createElement('div');
+  toast.className = `toast toast-${type}`;
+  toast.innerHTML = `
+    <div class="toast-icon-wrap">
+      <svg class="ico ico-md"><use href="${cfg.icon}"/></svg>
+    </div>
+    <div class="toast-body">
+      <div class="toast-title">${title}</div>
+      <div class="toast-desc">${desc}</div>
+    </div>
+    <button class="toast-close" onclick="dismissToast(this.closest('.toast'))">
+      <svg class="ico ico-sm"><use href="#ico-x"/></svg>
+    </button>
+  `;
+
+  container.appendChild(toast);
+
+  // badge do sino
+  const badge = document.getElementById('notifBadge');
+  badge.classList.add('visible');
+  setTimeout(() => badge.classList.remove('visible'), 6000);
+
+  // auto-dismiss
+  const timer = setTimeout(() => dismissToast(toast), TOAST_DURATION);
+  toast._timer = timer;
+
+  // pausa ao hover
+  toast.addEventListener('mouseenter', () => {
+    clearTimeout(toast._timer);
+  });
+  toast.addEventListener('mouseleave', () => {
+    toast._timer = setTimeout(() => dismissToast(toast), 1200);
+  });
+}
+
+function dismissToast(toast) {
+  if (!toast || toast.classList.contains('removing')) return;
+  clearTimeout(toast._timer);
+  toast.classList.add('removing');
+  toast.addEventListener('animationend', () => toast.remove(), { once: true });
+}
+
+function triggerDemoNotif() {
+  const notif = DEMO_NOTIFS[demoIndex % DEMO_NOTIFS.length];
+  demoIndex++;
+  showToast(notif);
+}
+
+// dispara automaticamente 3 toasts escalonados ao carregar (após login)
+function fireInitialToasts() {
+  const initial = [
+    { type: 'prazo',  title: 'Prazo vencendo hoje!',           desc: 'Protótipo do app mobile v2 — StartupX' },
+    { type: 'chat',   title: 'Nova mensagem no chat',          desc: 'MF comentou em: Integração API de pagamentos Pix' },
+    { type: 'fatura', title: 'Fatura gerada',                  desc: 'Fatura #0042 para SaaS Corp — R$ 4.800,00' },
+  ];
+  initial.forEach((n, i) => setTimeout(() => showToast(n), 800 + i * 600));
+}
+
+// ── TASK SYSTEM ──
+const taskDB = {
+  'SaaS Corp':     [
+    { id: 1, desc: 'Relatório mensal de performance', due: '2026-05-25', status: 'doing', files: [], done: false },
+    { id: 2, desc: 'Reunião de alinhamento estratégico', due: '2026-05-20', status: 'pending', files: [], done: false },
+  ],
+  'Agência Apex':  [],
+  'Loja Vertice':  [
+    { id: 3, desc: 'Atualizar portfólio no site', due: '2026-05-30', status: 'pending', files: [], done: false },
+  ],
+  'FinTech Brasil':[]
+};
+let activeClient = 'SaaS Corp';
+let taskFiles = [];
+let nextTaskId = 100;
+
+function selectClient(el, name) {
+  document.querySelectorAll('.rec-col .card[data-client]').forEach(c => {
+    c.classList.remove('active-client');
+  });
+
+  activeClient = name;
+  document.getElementById('taskClientLabel').textContent = name;
+  renderTasks();
+}
+
+function renderTasks() {
+  const tasks = taskDB[activeClient] || [];
+  const list = document.getElementById('taskList');
+  const empty = document.getElementById('taskEmpty');
+  const count = document.getElementById('taskCount');
+  if (!list) return;
+  count.textContent = tasks.length;
+  if (!tasks.length) { list.innerHTML = ''; empty.style.display = 'flex'; return; }
+  empty.style.display = 'none';
+  const today = new Date(); today.setHours(0,0,0,0);
+  list.innerHTML = tasks.map((t, i) => {
+    const due = new Date(t.due); due.setHours(0,0,0,0);
+    const diff = Math.round((due - today) / 86400000);
+    let dueCls = 'upcoming', dueLabel = due.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'});
+    if (diff < 0)       { dueCls = 'overdue';  dueLabel = 'Vencida'; }
+    else if (diff === 0){ dueCls = 'today';    dueLabel = 'Hoje'; }
+    const statusLabel = { pending:'A fazer', doing:'Em andamento', done:'Concluída' }[t.status];
+    const attachHTML = t.files.length ? `<span class="task-attach-badge"><svg class="ico ico-sm"><use href="#ico-plus"/></svg> ${t.files.length} anexo${t.files.length>1?'s':''}</span>` : '';
+    return `<div class="task-item" data-task-id="${t.id}" onclick="openTaskDemand(${t.id})" style="cursor:pointer;animation-delay:${i*0.055}s">
+      <div class="task-check${t.done?' checked':''}" onclick="event.stopPropagation();toggleTask(${t.id})">
+        <svg viewBox="0 0 12 12" fill="none" stroke="#fff" stroke-width="2"><polyline points="1.5,6 5,9.5 10.5,2.5"/></svg>
+      </div>
+      <div class="task-body">
+        <div class="task-desc${t.done?' done-text':''}">${t.desc}</div>
+        <div class="task-footer">
+          <span class="task-due-badge ${dueCls}"><svg class="ico ico-sm"><use href="#ico-calendar"/></svg>${dueLabel}</span>
+          <span class="task-status-badge ${t.status}">${statusLabel}</span>
+          ${attachHTML}
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function openTaskDemand(id) {
+  const tasks = taskDB[activeClient] || [];
+  const t = tasks.find(x => x.id === id);
+  if (!t) return;
+  const avatarMap = { 'SaaS Corp':'av-5|CA', 'Agência Apex':'av-1|LA', 'Loja Vertice':'av-2|MF', 'FinTech Brasil':'av-4|BT' };
+  openDemandModal({
+    title: t.desc,
+    client: activeClient,
+    service: 'Fee Mensal',
+    status: t.status,
+    due: t.due,
+    avatars: [avatarMap[activeClient] || 'av-5|CA'],
+    desc: t.desc,
+    files: t.files || [],
+    value: 'R$ 4.800,00'
+  });
+}
+
+function toggleTask(id) {
+  const tasks = taskDB[activeClient];
+  const t = tasks.find(x => x.id === id);
+  if (t) { t.done = !t.done; if (t.done) t.status = 'done'; renderTasks(); }
+}
+
+function openTaskModal() {
+  upReset();
+  document.getElementById('taskDesc').value = '';
+  currentDate = null;
+  const dateLbl = document.getElementById('dateBtnLabel');
+  if (dateLbl) { dateLbl.textContent = 'Selecione a data'; dateLbl.style.color = 'rgba(26,26,26,0.35)'; }
+  currentStatus = '';
+  const lbl = document.getElementById('statusBtnLabel');
+  if (lbl) { lbl.textContent = 'Selecione o status'; lbl.style.color = 'rgba(26,26,26,0.35)'; }
+  document.querySelectorAll('#statusDropdown .filter-option').forEach(o => o.classList.remove('checked'));
+  document.getElementById('taskOverlay').classList.add('open');
+}
+function closeTaskModal() { document.getElementById('taskOverlay').classList.remove('open'); }
+
+// ── UPLOAD SYSTEM ──
+const upIntervals = {};
+let upPendingEl   = null;
+let upSavedFiles  = []; // { name, size } for saveTask
+
+function upExt(name) {
+  const p = name.split('.'); return p.length > 1 ? p.pop().toUpperCase().slice(0,5) : 'FILE';
+}
+function upFmt(b) {
+  if (b < 1024) return b + ' B';
+  if (b < 1048576) return (b/1024).toFixed(1) + ' KB';
+  return (b/1048576).toFixed(1) + ' MB';
+}
+function upRemoveEl(el) {
+  el.style.transition = 'opacity 0.18s, transform 0.18s';
+  el.style.opacity = '0'; el.style.transform = 'translateY(-4px)';
+  setTimeout(() => el.remove(), 200);
+}
+function upReset() {
+  upSavedFiles = [];
+  document.getElementById('upFileList').innerHTML = '';
+  const tImgs = document.getElementById('taskDescImgs');
+  if (tImgs) tImgs.innerHTML = '';
+  Object.keys(upIntervals).forEach(id => { clearInterval(upIntervals[id]); delete upIntervals[id]; });
+}
+
+function upStart(file) {
+  if (file.size > 1073741824) { alert('Arquivo maior que 1 GB: ' + file.name); return; }
+  const id  = 'up' + Date.now() + Math.random().toString(36).slice(2,6);
+  const EXT = upExt(file.name);
+  const tot = file.size;
+  const list = document.getElementById('upFileList');
+
+  const el = document.createElement('div');
+  el.className = 'up-prog-item'; el.id = id;
+  el.innerHTML = `
+    <div class="up-prog-row">
+      <div class="up-badge">${EXT}</div>
+      <div class="up-info">
+        <div class="up-name" title="${file.name}">${file.name}</div>
+        <div class="up-size" id="uplbl-${id}">0 B de ${upFmt(tot)}</div>
+      </div>
+      <button class="up-cancel" onclick="upCancel('${id}')">
+        <svg class="ico ico-sm"><use href="#ico-x"/></svg>
+      </button>
+    </div>
+    <div class="up-prog-bar-wrap"><div class="up-prog-bar" id="upbar-${id}"></div></div>`;
+  list.appendChild(el);
+
+  let pct = 0;
+  const bar = document.getElementById('upbar-' + id);
+  const lbl = document.getElementById('uplbl-' + id);
+
+  upIntervals[id] = setInterval(() => {
+    pct = Math.min(pct + Math.random() * 3 + 0.5, 100);
+    bar.style.width = pct.toFixed(1) + '%';
+    lbl.textContent = upFmt(Math.round(pct / 100 * tot)) + ' de ' + upFmt(tot);
+    if (pct >= 100) {
+      clearInterval(upIntervals[id]); delete upIntervals[id];
+      upFinish(id, file, tot);
+    }
+  }, 55);
+}
+
+function upCancel(id) {
+  clearInterval(upIntervals[id]); delete upIntervals[id];
+  const el = document.getElementById(id);
+  if (el) upRemoveEl(el);
+}
+
+function upFinish(id, file, tot) {
+  const old = document.getElementById(id);
+  if (!old) return;
+  const EXT  = upExt(file.name);
+  const safe = file.name.replace(/'/g, "\\'");
+
+  upSavedFiles.push({ name: file.name, size: tot });
+
+  const el = document.createElement('div');
+  el.className = 'up-file-item'; el.id = id;
+  el.innerHTML = `
+    <div class="up-badge">${EXT}</div>
+    <div class="up-info">
+      <div class="up-name" title="${file.name}">${file.name}</div>
+      <div class="up-size">${upFmt(tot)}</div>
+    </div>
+    <button class="up-del" onclick="upAskDelete(this,'${safe}')">
+      <svg class="ico ico-sm"><use href="#ico-x"/></svg>
+    </button>`;
+  old.replaceWith(el);
+}
+
+function upAskDelete(btn, filename) {
+  upPendingEl = btn.closest('.up-file-item');
+  document.getElementById('upConfirmName').textContent = filename;
+  document.getElementById('upConfirmOverlay').style.display = 'flex';
+}
+function upCancelDelete() {
+  document.getElementById('upConfirmOverlay').style.display = 'none';
+  upPendingEl = null;
+}
+function upConfirmDelete() {
+  if (upPendingEl) {
+    const name = upPendingEl.querySelector('.up-name').textContent;
+    upSavedFiles = upSavedFiles.filter(f => f.name !== name);
+    upRemoveEl(upPendingEl);
+  }
+  upCancelDelete();
+}
+
+// drag-drop
+document.addEventListener('DOMContentLoaded', () => {
+  const drop  = document.getElementById('upDrop');
+  const input = document.getElementById('upInput');
+  if (!drop) return;
+  input.addEventListener('change', e => { [...e.target.files].forEach(upStart); input.value = ''; });
+  drop.addEventListener('dragover',  e => { e.preventDefault(); drop.classList.add('dragover'); });
+  drop.addEventListener('dragleave', () => drop.classList.remove('dragover'));
+  drop.addEventListener('drop', e => {
+    e.preventDefault(); drop.classList.remove('dragover');
+    [...e.dataTransfer.files].forEach(upStart);
+  });
+  document.getElementById('upConfirmOverlay').addEventListener('click', e => {
+    if (e.target === document.getElementById('upConfirmOverlay')) upCancelDelete();
+  });
+});
+// ── UPLOAD SYSTEM ──
+
+function saveTask() {
+  const desc = document.getElementById('taskDesc').value.trim();
+  if (!desc) { document.getElementById('taskDesc').focus(); return; }
+  const due    = currentDate ? currentDate.toISOString().split('T')[0] : new Date().toISOString().split('T')[0];
+  const status = currentStatus || 'pending';
+  if (!taskDB[activeClient]) taskDB[activeClient] = [];
+  taskDB[activeClient].unshift({ id: nextTaskId++, desc, due, status, files: [...upSavedFiles], done: false });
+  closeTaskModal();
+  renderTasks();
+  showToast({ type: 'nova', title: 'Tarefa adicionada', desc: `${desc} — ${activeClient}` });
+}
+
+// ── DESCRIPTION HELPERS ──
+function autoResize(el) {
+  el.style.height = 'auto';
+  const maxH = 200;
+  const newH = Math.min(el.scrollHeight, maxH);
+  el.style.height = newH + 'px';
+  el.style.overflowY = el.scrollHeight > maxH ? 'auto' : 'hidden';
+}
+
+function handleDescPaste(e, listId) {
+  const items = e.clipboardData && e.clipboardData.items;
+  if (!items) return;
+  for (const item of items) {
+    if (item.type.startsWith('image/')) {
+      e.preventDefault();
+      const file = item.getAsFile();
+      const reader = new FileReader();
+      reader.onload = ev => addDescImg(ev.target.result, listId);
+      reader.readAsDataURL(file);
+    }
+  }
+}
+
+function addDescImg(src, listId) {
+  const list = document.getElementById(listId);
+  if (!list) return;
+  const id = 'dimg' + Date.now();
+  const el = document.createElement('div');
+  el.className = 'desc-img-item'; el.id = id;
+  el.innerHTML = `
+    <img src="${src}" onclick="openLightbox('${id}')">
+    <button class="desc-img-remove" onclick="event.stopPropagation();removeDescImg('${id}')">
+      <svg class="ico" style="width:10px;height:10px"><use href="#ico-x"/></svg>
+    </button>`;
+  list.appendChild(el);
+}
+
+function removeDescImg(id) {
+  const el = document.getElementById(id);
+  if (el) upRemoveEl(el);
+}
+
+function openLightbox(id) {
+  const img = document.querySelector('#' + id + ' img');
+  if (!img) return;
+  const lb = document.createElement('div');
+  lb.className = 'desc-lightbox';
+  lb.innerHTML = `<img src="${img.src}">`;
+  lb.onclick = () => lb.remove();
+  document.body.appendChild(lb);
+}
+// ── DESCRIPTION HELPERS ──
+let cfClient = '', cfDate = null, cfAvatars = [];
+let cfUpFiles = {}, cfUpInts = {};
+
+function openCreateForm(service, icon, color) {
+  cfService = service; cfServiceColor = color;
+  cfClient = ''; cfDate = null; cfAvatars = []; cfUpFiles = {}; cfUpInts = {};
+  document.getElementById('cf-service-dot').style.background = color;
+  document.getElementById('cfTitle').value = '';
+  document.getElementById('cfDesc').value = '';
+  document.getElementById('cfValue').value = '';
+  document.getElementById('cfClientLabel').textContent = 'Selecione o cliente';
+  document.getElementById('cfClientLabel').style.color = 'rgba(26,26,26,0.35)';
+  document.getElementById('cfDateLabel').textContent = 'Selecione a data';
+  document.getElementById('cfDateLabel').style.color = 'rgba(26,26,26,0.35)';
+  document.querySelectorAll('.cf-avatar-opt').forEach(o => o.classList.remove('selected'));
+  document.getElementById('cfUpFileList').innerHTML = '';
+  const cfImgs = document.getElementById('cfDescImgs');
+  if (cfImgs) cfImgs.innerHTML = '';
+  closeNovoModal();
+  document.getElementById('createOverlay').classList.add('open');
+}
+function closeCreateForm() { document.getElementById('createOverlay').classList.remove('open'); }
+
+function toggleCfDropdown(id, e) {
+  e.stopPropagation();
+  const dd = document.getElementById(id);
+  const btn = document.getElementById('cfClientBtn');
+  const rect = btn.getBoundingClientRect();
+  if (dd.style.display === 'block') { dd.style.display = 'none'; return; }
+  dd.style.display = 'block';
+  dd.style.left = rect.left + 'px';
+  dd.style.top = (rect.bottom + 6) + 'px';
+  dd.style.width = rect.width + 'px';
+  setTimeout(() => document.addEventListener('click', () => dd.style.display = 'none', { once: true }), 10);
+}
+function setCfClient(name) {
+  cfClient = name;
+  const lbl = document.getElementById('cfClientLabel');
+  lbl.textContent = name; lbl.style.color = '#1a1a1a';
+  document.getElementById('cfClientDrop').style.display = 'none';
+}
+function toggleCfAvatar(el) {
+  el.classList.toggle('selected');
+  cfAvatars = [...document.querySelectorAll('.cf-avatar-opt.selected')].map(o => o.dataset.av);
+}
+
+let cfDpY, cfDpM;
+function toggleCfDate(e) {
+  e.stopPropagation();
+  const dp = document.getElementById('cfDatePicker');
+  const btn = document.getElementById('cfDateBtn');
+  if (dp.style.display === 'block') { dp.style.display = 'none'; btn.classList.remove('open'); return; }
+  const now = cfDate || new Date();
+  cfDpY = now.getFullYear(); cfDpM = now.getMonth();
+  cfDpRender();
+  const rect = btn.getBoundingClientRect();
+  dp.style.display = 'block';
+  dp.style.left = rect.left + 'px';
+  dp.style.top = (rect.bottom + 6) + 'px';
+  dp.style.width = rect.width + 'px';
+  btn.classList.add('open');
+  setTimeout(() => document.addEventListener('click', ev => {
+    if (!dp.contains(ev.target)) { dp.style.display = 'none'; btn.classList.remove('open'); }
+    else setTimeout(() => document.addEventListener('click', ev2 => { if(!dp.contains(ev2.target)){dp.style.display='none';btn.classList.remove('open');}},{once:true}),10);
+  }, { once: true }), 10);
+}
+function cfDpRender() {
+  document.getElementById('cfDpMonth').textContent = dpMonths[cfDpM] + ' ' + cfDpY;
+  const grid = document.getElementById('cfDpGrid');
+  const today = new Date(); today.setHours(0,0,0,0);
+  let html = dpDays.map(d => `<div style="font-size:10px;font-weight:700;color:#9b9a97;padding:4px 0">${d}</div>`).join('');
+  const first = new Date(cfDpY, cfDpM, 1).getDay();
+  const days = new Date(cfDpY, cfDpM+1, 0).getDate();
+  for (let i=0;i<first;i++) html += '<div></div>';
+  for (let d=1;d<=days;d++) {
+    const date = new Date(cfDpY, cfDpM, d);
+    const isSel = cfDate && date.getTime()===new Date(cfDate.getFullYear(),cfDate.getMonth(),cfDate.getDate()).getTime();
+    const isToday = date.getTime()===today.getTime();
+    let st = 'font-size:12px;font-weight:500;padding:5px 2px;border-radius:7px;cursor:pointer;color:#1a1a1a;';
+    if (isSel) st += 'background:#1a1a1a;color:#fff;';
+    else if (isToday) st += 'background:#f4f5f7;font-weight:700;';
+    html += `<div style="${st}" onclick="cfDpSelect(${cfDpY},${cfDpM},${d})">${d}</div>`;
+  }
+  grid.innerHTML = html;
+}
+function cfDpPrev() { cfDpM--; if(cfDpM<0){cfDpM=11;cfDpY--;} cfDpRender(); }
+function cfDpNext() { cfDpM++; if(cfDpM>11){cfDpM=0;cfDpY++;} cfDpRender(); }
+function cfDpSelect(y,m,d) {
+  cfDate = new Date(y,m,d);
+  const lbl = document.getElementById('cfDateLabel');
+  lbl.textContent = String(d).padStart(2,'0')+'/'+String(m+1).padStart(2,'0')+'/'+y;
+  lbl.style.color = '#1a1a1a';
+  document.getElementById('cfDatePicker').style.display = 'none';
+  document.getElementById('cfDateBtn').classList.remove('open');
+}
+
+function cfUpStart(file) {
+  if(file.size>1073741824){alert('Arquivo maior que 1 GB');return;}
+  const id='cf'+Date.now()+Math.random().toString(36).slice(2,6);
+  const EXT=upExt(file.name); const tot=file.size;
+  const list=document.getElementById('cfUpFileList');
+  const el=document.createElement('div'); el.className='up-prog-item'; el.id=id;
+  el.innerHTML=`<div class="up-prog-row"><div class="up-badge">${EXT}</div><div class="up-info"><div class="up-name">${file.name}</div><div class="up-size" id="cflbl-${id}">0 B de ${upFmt(tot)}</div></div><button class="up-cancel" onclick="cfUpCancel('${id}')"><svg class="ico ico-sm"><use href="#ico-x"/></svg></button></div><div class="up-prog-bar-wrap"><div class="up-prog-bar" id="cfbar-${id}"></div></div>`;
+  list.appendChild(el);
+  let pct=0;
+  cfUpInts[id]=setInterval(()=>{
+    pct=Math.min(pct+Math.random()*3+0.5,100);
+    document.getElementById('cfbar-'+id).style.width=pct.toFixed(1)+'%';
+    document.getElementById('cflbl-'+id).textContent=upFmt(Math.round(pct/100*tot))+' de '+upFmt(tot);
+    if(pct>=100){clearInterval(cfUpInts[id]);delete cfUpInts[id];cfUpFinish(id,file,tot);}
+  },55);
+}
+function cfUpCancel(id){clearInterval(cfUpInts[id]);delete cfUpInts[id];const el=document.getElementById(id);if(el)upRemoveEl(el);}
+function cfUpFinish(id,file,tot){
+  const old=document.getElementById(id); if(!old)return;
+  cfUpFiles[id]={name:file.name,size:tot};
+  const EXT=upExt(file.name);
+  const el=document.createElement('div'); el.className='up-file-item'; el.id=id;
+  el.innerHTML=`<div class="up-badge">${EXT}</div><div class="up-info"><div class="up-name">${file.name}</div><div class="up-size">${upFmt(tot)}</div></div><button class="up-del" onclick="cfUpDel('${id}')"><svg class="ico ico-sm"><use href="#ico-x"/></svg></button>`;
+  old.replaceWith(el);
+}
+function cfUpDel(id){delete cfUpFiles[id];const el=document.getElementById(id);if(el)upRemoveEl(el);}
+
+function submitCreateForm() {
+  const title = document.getElementById('cfTitle').value.trim();
+  if (!title) { document.getElementById('cfTitle').focus(); return; }
+  if (!cfClient) { showToast({type:'prazo',title:'Cliente obrigatório',desc:'Selecione um cliente para continuar'}); return; }
+  closeCreateForm();
+  showToast({type:'nova',title:'Demanda criada!',desc:`${title} — ${cfClient}`});
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  const drop = document.getElementById('cfUpDrop');
+  const input = document.getElementById('cfUpInput');
+  if (!drop) return;
+  input.addEventListener('change', e => { [...e.target.files].forEach(cfUpStart); input.value=''; });
+  drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('dragover'); });
+  drop.addEventListener('dragleave', () => drop.classList.remove('dragover'));
+  drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('dragover'); [...e.dataTransfer.files].forEach(cfUpStart); });
+});
+// ── CREATE FORM ──
+
+// ── DEMAND MODAL ──
+const dmStatusCfg = {
+  pending: { label:'Não iniciado', color:'#9b9a97' },
+  doing:   { label:'Iniciado',     color:'#3b4fcf' },
+  review:  { label:'Em revisão',   color:'#c27c00' },
+  done:    { label:'Finalizado',   color:'#1a7a40' },
+};
+const dmAvatarCfg = {
+  'av-1':{ bg:'#c7e8d5', fg:'#1a7a40' },
+  'av-2':{ bg:'#d5d8f5', fg:'#3b4fcf' },
+  'av-3':{ bg:'#f7dece', fg:'#b84c1a' },
+  'av-4':{ bg:'#fdefd0', fg:'#b87a00' },
+  'av-5':{ bg:'#e8d5f5', fg:'#7a2cb8' },
+};
+const dmOnlineUsers = [
+  { av:'av-1', name:'LA' },
+  { av:'av-5', name:'CA' },
+  { name:'Cliente', ext:true },
+];
+const dmSampleMsgs = [
+  { av:'av-1', name:'LA', text:'Já revisei o layout, ficou ótimo! Só precisamos ajustar o espaçamento do header.', time:'10:32' },
+  { av:'av-5', name:'CA', text:'Concordo. Vou atualizar o Figma com as correções.', time:'10:35' },
+  { ext:true,  name:'Cliente', text:'Podem enviar uma prévia assim que estiver pronto?', time:'10:41' },
+];
+let dmCurrentStatus = '';
+let dmUpFiles = [];
+let dmUpIntervals = {};
+let dmUpNextId = 200;
+
+function openDemandModal(data) {
+  dmCurrentStatus = data.status;
+  dmUpFiles = [...(data.files||[])];
+  dmUpIntervals = {};
+
+  // header
+  const sc = dmStatusCfg[data.status] || dmStatusCfg.pending;
+  document.getElementById('dm-service-dot').style.background = sc.color;
+  document.getElementById('dm-title').textContent = data.title;
+
+  // status btn
+  document.getElementById('dmStatusDot').style.background = sc.color;
+  document.getElementById('dmStatusLabel').textContent = sc.label;
+
+  // col 1 info
+  document.getElementById('dm-info-client').textContent = data.client;
+  document.getElementById('dm-info-service').textContent = data.service;
+  const due = new Date(data.due); const today = new Date(); today.setHours(0,0,0,0);
+  const diff = Math.round((due-today)/86400000);
+  let dueStr = due.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric'});
+  if(diff<0) dueStr+=' · Vencida'; else if(diff===0) dueStr+=' · Hoje'; else if(diff===1) dueStr+=' · Amanhã';
+  document.getElementById('dm-info-due').textContent = dueStr;
+
+  const avCont = document.getElementById('dm-info-avatars');
+  avCont.innerHTML = data.avatars.map(a=>{
+    const[cls,lbl]=a.split('|'); const cfg=dmAvatarCfg[cls]||{bg:'#eee',fg:'#999'};
+    return `<div class="avatar ${cls}" style="background:${cfg.bg};color:${cfg.fg}">${lbl}</div>`;
+  }).join('');
+
+  document.getElementById('dm-desc').textContent = data.desc;
+
+  // valor (somente admin/permissão)
+  const isAdmin = true; // simulado — admin logado
+  const valueEl = document.getElementById('dm-info-value');
+  const valueRow = document.getElementById('dm-value-row');
+  if(isAdmin) {
+    const val = data.value || 'R$ 4.800,00';
+    valueEl.textContent = val;
+    valueRow.style.display = 'flex';
+  } else {
+    valueRow.style.display = 'none';
+  }
+
+  // upload reset
+  document.getElementById('dmUpFileList').innerHTML = '';
+
+  // file preview
+  renderDmFilePreview();
+
+  // chat
+  renderDmOnline();
+  renderDmChat();
+
+  document.getElementById('demandOverlay').classList.add('open');
+}
+function closeDemandModal() {
+  document.getElementById('demandOverlay').classList.remove('open');
+  Object.keys(dmUpIntervals).forEach(id=>clearInterval(dmUpIntervals[id]));
+}
+
+// status dropdown
+function toggleDmStatus(e) {
+  e.stopPropagation();
+  const dd = document.getElementById('dmStatusDropdown');
+  const btn = document.getElementById('dmStatusBtn');
+  const rect = btn.getBoundingClientRect();
+  const isOpen = dd.style.display==='block';
+  if(isOpen){dd.style.display='none';return;}
+  dd.style.display='block';
+  dd.style.left=rect.left+'px';
+  dd.style.top=(rect.bottom+6)+'px';
+  setTimeout(()=>document.addEventListener('click',()=>dd.style.display='none',{once:true}),10);
+}
+function setDmStatus(val) {
+  dmCurrentStatus = val;
+  const sc = dmStatusCfg[val];
+  document.getElementById('dmStatusDot').style.background = sc.color;
+  document.getElementById('dmStatusLabel').textContent = sc.label;
+  document.getElementById('dm-service-dot').style.background = sc.color;
+  document.getElementById('dmStatusDropdown').style.display='none';
+  showToast({type:'kanban',title:'Status atualizado',desc:`Demanda movida para "${sc.label}"`});
+}
+
+// file preview col 2
+function renderDmFilePreview() {
+  const cont = document.getElementById('dmFilePreview');
+  if(!dmUpFiles.length){ cont.innerHTML='<div class="dm-files-empty"><svg class="ico" style="width:28px;height:28px;color:#c0bfbd"><use href="#ico-plus"/></svg><span>Nenhum arquivo ainda</span></div>'; return; }
+  cont.innerHTML = dmUpFiles.map(f=>{
+    const isImg = /\.(png|jpg|jpeg|gif|webp|svg)$/i.test(f.name);
+    return `<div class="dm-file-preview-item">
+      ${isImg?`<div style="background:#eee;height:100px;display:flex;align-items:center;justify-content:center;color:#9b9a97;font-size:11px">Prévia não disponível</div>`:''}
+      <div class="dm-file-preview-info">
+        <div class="up-badge" style="font-size:9px">${f.name.split('.').pop().toUpperCase().slice(0,5)}</div>
+        <span class="dm-file-preview-name">${f.name}</span>
+        <span class="dm-file-preview-size">${f.size?upFmt(f.size):''}</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// upload col 1
+function dmUpStart(file) {
+  if(file.size>1073741824){alert('Arquivo maior que 1 GB');return;}
+  const id='dm'+Date.now()+Math.random().toString(36).slice(2,6);
+  const EXT=upExt(file.name); const tot=file.size;
+  const list=document.getElementById('dmUpFileList');
+  const el=document.createElement('div'); el.className='up-prog-item'; el.id=id;
+  el.innerHTML=`<div class="up-prog-row"><div class="up-badge">${EXT}</div><div class="up-info"><div class="up-name">${file.name}</div><div class="up-size" id="dmlbl-${id}">0 B de ${upFmt(tot)}</div></div><button class="up-cancel" onclick="dmUpCancel('${id}')"><svg class="ico ico-sm"><use href="#ico-x"/></svg></button></div><div class="up-prog-bar-wrap"><div class="up-prog-bar" id="dmbar-${id}"></div></div>`;
+  list.appendChild(el);
+  let pct=0;
+  dmUpIntervals[id]=setInterval(()=>{
+    pct=Math.min(pct+Math.random()*3+0.5,100);
+    document.getElementById('dmbar-'+id).style.width=pct.toFixed(1)+'%';
+    document.getElementById('dmlbl-'+id).textContent=upFmt(Math.round(pct/100*tot))+' de '+upFmt(tot);
+    if(pct>=100){clearInterval(dmUpIntervals[id]);delete dmUpIntervals[id];dmUpFinish(id,file,tot);}
+  },55);
+}
+function dmUpCancel(id){clearInterval(dmUpIntervals[id]);delete dmUpIntervals[id];const el=document.getElementById(id);if(el)upRemoveEl(el);}
+function dmUpFinish(id,file,tot){
+  const old=document.getElementById(id); if(!old)return;
+  dmUpFiles.push({name:file.name,size:tot});
+  const EXT=upExt(file.name);
+  const el=document.createElement('div'); el.className='up-file-item'; el.id=id;
+  el.innerHTML=`<div class="up-badge">${EXT}</div><div class="up-info"><div class="up-name">${file.name}</div><div class="up-size">${upFmt(tot)}</div></div><button class="up-del" onclick="dmUpDelete(this,'${file.name.replace(/'/g,"\\'")}')"><svg class="ico ico-sm"><use href="#ico-x"/></svg></button>`;
+  old.replaceWith(el);
+  renderDmFilePreview();
+}
+function dmUpDelete(btn,name){
+  dmUpFiles=dmUpFiles.filter(f=>f.name!==name);
+  upRemoveEl(btn.closest('.up-file-item'));
+  renderDmFilePreview();
+}
+
+// chat
+function renderDmOnline(){
+  const bar = document.getElementById('dmOnlineBar');
+  if(!bar) return;
+  bar.innerHTML =
+    '<span style="font-size:10px;font-weight:700;color:#9b9a97;text-transform:uppercase;letter-spacing:.06em;margin-right:4px">Online</span>'+
+    dmOnlineUsers.map(u=>`<span class="dm-online-user"><span class="dm-online-dot"></span>${u.name}</span>`).join('');
+}
+let dmChatLog=[...dmSampleMsgs];
+function renderDmChat(){
+  const cont=document.getElementById('dmChatMessages');
+  cont.innerHTML=dmChatLog.map(m=>{
+    const cfg=m.ext?{bg:'#f4f5f7',fg:'#9b9a97'}:(dmAvatarCfg[m.av]||{bg:'#eee',fg:'#999'});
+    const mine=m.av==='av-1';
+    if(mine) return `<div class="dm-msg dm-msg-mine">
+      <div class="dm-msg-header-mine">
+        <span class="dm-msg-time">${m.time}</span>
+        <div class="dm-msg-avatar" style="background:${cfg.bg};color:${cfg.fg}">${m.name.slice(0,2).toUpperCase()}</div>
+      </div>
+      <div class="dm-msg-bubble-mine">${m.text}</div>
+    </div>`;
+    return `<div class="dm-msg">
+      <div class="dm-msg-avatar" style="background:${cfg.bg};color:${cfg.fg};flex-shrink:0">${m.name.slice(0,2).toUpperCase()}</div>
+      <div style="display:flex;flex-direction:column;min-width:0">
+        <div style="display:flex;align-items:center;gap:6px">
+          <span class="dm-msg-name">${m.name}</span>
+          <span class="dm-msg-time">${m.time}</span>
+        </div>
+        <div class="dm-msg-text">${m.text}</div>
+      </div>
+    </div>`;
+  }).join('');
+  cont.scrollTop=cont.scrollHeight;
+}
+function dmSendMsg(){
+  const inp=document.getElementById('dmChatInput');
+  const txt=inp.value.trim(); if(!txt)return;
+  const now=new Date();
+  const time=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
+  dmChatLog.push({av:'av-1',name:'LA',text:txt,time});
+  inp.value=''; renderDmChat();
+}
+
+// bind upload col 1
+document.addEventListener('DOMContentLoaded',()=>{
+  const drop=document.getElementById('dmUpDrop');
+  const input=document.getElementById('dmUpInput');
+  if(!drop)return;
+  input.addEventListener('change',e=>{[...e.target.files].forEach(dmUpStart);input.value='';});
+  drop.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('dragover');});
+  drop.addEventListener('dragleave',()=>drop.classList.remove('dragover'));
+  drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('dragover');[...e.dataTransfer.files].forEach(dmUpStart);});
+});
+// ── DEMAND MODAL ──
+
+// date picker
+let currentDate = null;
+let dpYear, dpMonth;
+const dpMonths = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+const dpDays = ['D','S','T','Q','Q','S','S'];
+
+function toggleDateDrop(e) {
+  e.stopPropagation();
+  const dp = document.getElementById('datePicker');
+  const btn = document.getElementById('dateBtn');
+  const isOpen = dp.style.display === 'block';
+  if (isOpen) { dp.style.display = 'none'; btn.classList.remove('open'); return; }
+  const now = currentDate || new Date();
+  dpYear = now.getFullYear(); dpMonth = now.getMonth();
+  dpRender();
+  dp.style.display = 'block';
+  const rect = btn.getBoundingClientRect();
+  dp.style.left = rect.left + 'px';
+  dp.style.top = (rect.bottom + 6) + 'px';
+  dp.style.width = rect.width + 'px';
+  btn.classList.add('open');
+  setTimeout(() => document.addEventListener('click', closeDateOutside, { once: true }), 10);
+}
+function closeDateOutside(e) {
+  if (!document.getElementById('datePicker').contains(e.target)) {
+    document.getElementById('datePicker').style.display = 'none';
+    const btn = document.getElementById('dateBtn');
+    if (btn) btn.classList.remove('open');
+  } else {
+    setTimeout(() => document.addEventListener('click', closeDateOutside, { once: true }), 10);
+  }
+}
+function dpRender() {
+  document.getElementById('dpMonthLabel').textContent = dpMonths[dpMonth] + ' ' + dpYear;
+  const grid = document.getElementById('dpGrid');
+  const today = new Date(); today.setHours(0,0,0,0);
+  let html = dpDays.map(d => `<div style="font-size:10px;font-weight:700;color:#9b9a97;padding:4px 0">${d}</div>`).join('');
+  const first = new Date(dpYear, dpMonth, 1).getDay();
+  const days = new Date(dpYear, dpMonth+1, 0).getDate();
+  for (let i=0;i<first;i++) html += '<div></div>';
+  for (let d=1;d<=days;d++) {
+    const date = new Date(dpYear, dpMonth, d);
+    const isToday = date.getTime()===today.getTime();
+    const isSelected = currentDate && date.getTime()===new Date(currentDate.getFullYear(),currentDate.getMonth(),currentDate.getDate()).getTime();
+    let style = 'font-size:12px;font-weight:500;padding:5px 2px;border-radius:7px;cursor:pointer;color:#1a1a1a;';
+    if (isSelected) style += 'background:#1a1a1a;color:#fff;';
+    else if (isToday) style += 'background:#f4f5f7;font-weight:700;';
+    html += `<div style="${style}" onclick="dpSelect(${dpYear},${dpMonth},${d})" onmouseover="if(!this.style.background||this.style.background==='')this.style.background='#f4f5f7'" onmouseout="dpHoverOut(this,${dpYear},${dpMonth},${d})">${d}</div>`;
+  }
+  grid.innerHTML = html;
+}
+function dpHoverOut(el, y, m, d) {
+  const isSelected = currentDate && new Date(y,m,d).getTime()===new Date(currentDate.getFullYear(),currentDate.getMonth(),currentDate.getDate()).getTime();
+  const isToday = new Date(y,m,d).getTime()===new Date(new Date().setHours(0,0,0,0)).getTime();
+  el.style.background = isSelected ? '#1a1a1a' : isToday ? '#f4f5f7' : '';
+  el.style.color = isSelected ? '#fff' : '#1a1a1a';
+}
+function dpSelect(y, m, d) {
+  currentDate = new Date(y, m, d);
+  const lbl = document.getElementById('dateBtnLabel');
+  lbl.textContent = String(d).padStart(2,'0') + '/' + String(m+1).padStart(2,'0') + '/' + y;
+  lbl.style.color = '#1a1a1a';
+  document.getElementById('datePicker').style.display = 'none';
+  document.getElementById('dateBtn').classList.remove('open');
+}
+function dpPrevMonth() { dpMonth--; if(dpMonth<0){dpMonth=11;dpYear--;} dpRender(); }
+function dpNextMonth() { dpMonth++; if(dpMonth>11){dpMonth=0;dpYear++;} dpRender(); }
+let currentStatus = '';
+function toggleStatusDrop(e) {
+  e.stopPropagation();
+  const dd = document.getElementById('statusDropdown');
+  const btn = document.getElementById('statusBtn');
+  const rect = btn.getBoundingClientRect();
+  const isOpen = dd.style.display === 'block';
+  if (isOpen) { dd.style.display = 'none'; btn.classList.remove('open'); return; }
+  dd.style.display = 'block';
+  dd.style.width = rect.width + 'px';
+  dd.style.left = rect.left + 'px';
+  dd.style.top = (rect.bottom + 6) + 'px';
+  btn.classList.add('open');
+  setTimeout(() => document.addEventListener('click', closeStatusOutside, { once: true }), 10);
+}
+function closeStatusOutside() {
+  document.getElementById('statusDropdown').style.display = 'none';
+  const btn = document.getElementById('statusBtn');
+  if (btn) btn.classList.remove('open');
+}
+function setStatus(value, label, color) {
+  currentStatus = value;
+  const lbl = document.getElementById('statusBtnLabel');
+  lbl.textContent = label; lbl.style.color = '#1a1a1a';
+  document.querySelectorAll('#statusDropdown .filter-option').forEach(o => o.classList.remove('checked'));
+  event.currentTarget.classList.add('checked');
+  document.getElementById('statusDropdown').style.display = 'none';
+  document.getElementById('statusBtn').classList.remove('open');
+}
+// ── TASK SYSTEM ──
+
+// ── FILTER SYSTEM ──
+function toggleFilter() {
+  const dd = document.getElementById('filterDropdown');
+  dd.classList.toggle('open');
+  // fecha ao clicar fora
+  if (dd.classList.contains('open')) {
+    setTimeout(() => document.addEventListener('click', closeFilerOutside, { once: true }), 10);
+  }
+}
+
+function closeFilerOutside(e) {
+  const wrap = document.querySelector('.filter-wrap');
+  if (!wrap.contains(e.target)) {
+    document.getElementById('filterDropdown').classList.remove('open');
+  }
+}
+
+function applyFilter() {
+  const checks = [...document.querySelectorAll('#filterDropdown input[type=checkbox]')];
+  const active = checks.filter(c => c.checked).map(c => c.value);
+
+  // marca visual nas opções
+  checks.forEach(c => {
+    c.closest('.filter-option').classList.toggle('checked', c.checked);
+  });
+
+  // ponto ativo no botão
+  document.getElementById('filterActiveDot').classList.toggle('visible', active.length > 0);
+
+  // filtra os cards
+  document.querySelectorAll('.card[data-service]').forEach(card => {
+    if (active.length === 0 || active.includes(card.dataset.service)) {
+      card.classList.remove('filtered-out');
+    } else {
+      card.classList.add('filtered-out');
+    }
+  });
+
+  // atualiza contadores de coluna
+  document.querySelectorAll('.kanban-col').forEach(col => {
+    const visible = col.querySelectorAll('.card[data-service]:not(.filtered-out)').length;
+    const counter = col.querySelector('.col-count');
+    if (counter) counter.textContent = visible;
+  });
+}
+
+function clearFilter() {
+  document.querySelectorAll('#filterDropdown input[type=checkbox]').forEach(c => {
+    c.checked = false;
+    c.closest('.filter-option').classList.remove('checked');
+  });
+  applyFilter();
+  document.getElementById('filterDropdown').classList.remove('open');
+}
+
+</script>
+
+</body>
